@@ -37,7 +37,7 @@ public class PasswordRecoveryController {
     /** Accepts a recovery request without disclosing account existence. */
     @Operation(summary = "Request a password reset",
             description = "Emails a reset link when the account exists. It always answers the same, so it does not reveal which emails have an account.")
-    @PostMapping("/request")
+    @PostMapping("/requests")
     public ResponseEntity<Void> requestReset(
             @Valid @RequestBody RequestPasswordResetResource resource
     ) {
@@ -55,7 +55,7 @@ public class PasswordRecoveryController {
     /** Updates the password when the supplied token is still usable. */
     @Operation(summary = "Reset the password",
             description = "Sets a new password with the token of the reset email, while the token is still valid.")
-    @PostMapping("/reset")
+    @PostMapping("/resets")
     public ResponseEntity<?> resetPassword(
             @Valid @RequestBody ResetPasswordResource resource
     ) {

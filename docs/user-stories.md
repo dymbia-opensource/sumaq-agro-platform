@@ -16,7 +16,7 @@ Common conventions
 ### TS-ARCH001 — Authenticate API Requests with a JWT Bearer Token
 As a frontend developer, I want to include the JWT token in my API requests so that I can access protected endpoints after signing in.
 
-Note: Only these endpoints are public: `POST /api/v1/users` (sign-up), `POST /api/v1/tokens` (sign-in), `POST /api/v1/authentication/password-recovery/request`, `POST /api/v1/authentication/password-recovery/reset`, `GET /api/v1/public/traceability` (certificate verification), `POST /api/v1/payment-notifications` (Mercado Pago webhook), and the OpenAPI documentation. All other endpoints require authentication.
+Note: Only these endpoints are public: `POST /api/v1/users` (sign-up), `POST /api/v1/tokens` (sign-in), `POST /api/v1/authentication/password-recovery/requests`, `POST /api/v1/authentication/password-recovery/resets`, `GET /api/v1/public/traceability` (certificate verification), `POST /api/v1/payment-notifications` (Mercado Pago webhook), and the OpenAPI documentation. All other endpoints require authentication.
 
 Acceptance criteria:
 - Scenario: Authenticated request succeeds
@@ -152,11 +152,11 @@ As a frontend developer, I want to request a password reset and set a new passwo
 
 Acceptance criteria:
 - Scenario: Request a reset link
-  - Given a POST request to `/api/v1/authentication/password-recovery/request` is received with a body containing: email (String)
+  - Given a POST request to `/api/v1/authentication/password-recovery/requests` is received with a body containing: email (String)
   - When the API processes the request
   - Then the API responds `202 Accepted` with no body, whether or not the email is registered (so accounts cannot be discovered), and when the email is registered a reset link is sent by email (Brevo).
 - Scenario: Reset the password
-  - Given a POST request to `/api/v1/authentication/password-recovery/reset` is received with a body containing: token (String), newPassword (String)
+  - Given a POST request to `/api/v1/authentication/password-recovery/resets` is received with a body containing: token (String), newPassword (String)
   - When the token is valid, not expired, and not used
   - Then the API updates the password and responds `204 No Content`.
 - Scenario: Invalid or expired token

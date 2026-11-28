@@ -63,8 +63,8 @@ public class WebSecurityConfiguration {
                         // Mercado Pago calls it without a token; the payment is re-read from Mercado Pago
                         .requestMatchers(HttpMethod.POST, "/api/v1/payment-notifications").permitAll()
                         .requestMatchers(HttpMethod.POST,
-                                "/api/v1/authentication/password-recovery/request",
-                                "/api/v1/authentication/password-recovery/reset").permitAll()
+                                "/api/v1/authentication/password-recovery/requests",
+                                "/api/v1/authentication/password-recovery/resets").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(bearerFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();

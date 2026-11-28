@@ -8,11 +8,11 @@ import com.dymbia.sumaqagro.platform.iam.domain.model.commands.ResetPasswordComm
 import com.dymbia.sumaqagro.platform.iam.domain.model.valueobjects.EmailAddress;
 import com.dymbia.sumaqagro.platform.iam.interfaces.rest.resources.RequestPasswordResetResource;
 import com.dymbia.sumaqagro.platform.iam.interfaces.rest.resources.ResetPasswordResource;
-import com.dymbia.sumaqagro.platform.shared.application.result.Result;
-import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ProblemDetailFromApplicationErrorAssembler;
+import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -63,10 +63,10 @@ public class PasswordRecoveryController {
                 new ResetPasswordCommand(resource.token(), resource.newPassword())
         );
 
-        return switch (result) {
-            case Result.Success(var ignored) -> ResponseEntity.noContent().build();
-            case Result.Failure(var error) ->
-                    ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(error);
-        };
+        return ResponseEntityAssembler.toResponseEntityFromResult(
+                result,
+                _ -> null,
+                HttpStatus.NO_CONTENT
+        );
     }
 }

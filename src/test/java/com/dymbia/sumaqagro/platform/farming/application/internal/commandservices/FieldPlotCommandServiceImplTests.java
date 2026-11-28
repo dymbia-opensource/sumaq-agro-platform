@@ -11,7 +11,10 @@ import com.dymbia.sumaqagro.platform.profiles.interfaces.acl.ProfilesContextFaca
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 import com.dymbia.sumaqagro.platform.subscriptions.interfaces.acl.SubscriptionsContextFacade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
@@ -29,8 +32,15 @@ import static org.mockito.Mockito.when;
 class FieldPlotCommandServiceImplTests {
 
     private final FieldPlotRepository fieldPlotRepository = mock(FieldPlotRepository.class);
+    private final TransactionTemplate transaction = mock(TransactionTemplate.class);
     private final FieldPlotCommandServiceImpl service = new FieldPlotCommandServiceImpl(fieldPlotRepository,
-            mock(SubscriptionsContextFacade.class), mock(ProfilesContextFacade.class), mock(TransactionTemplate.class));
+            mock(SubscriptionsContextFacade.class), mock(ProfilesContextFacade.class), transaction);
+
+    @BeforeEach
+    void runTransactionCallbacks() {
+        when(transaction.execute(any())).thenAnswer(invocation ->
+                invocation.<TransactionCallback<?>>getArgument(0).doInTransaction(mock(TransactionStatus.class)));
+    }
 
     private static FieldPlot registeredPlot() {
         return new FieldPlot(new RegisterFieldPlotCommand(1L, "Parcela Apurímac", "Apurímac", BigDecimal.ONE));

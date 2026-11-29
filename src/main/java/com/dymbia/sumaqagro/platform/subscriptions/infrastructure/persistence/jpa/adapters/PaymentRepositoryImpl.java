@@ -9,6 +9,9 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * JPA adapter that implements {@code PaymentRepository}.
+ */
 @Repository
 public class PaymentRepositoryImpl implements PaymentRepository {
 

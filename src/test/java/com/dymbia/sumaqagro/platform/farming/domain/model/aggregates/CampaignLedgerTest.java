@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class CampaignLedgerTests {
+class CampaignLedgerTest {
     private static final LocalDate DATE = LocalDate.of(2026, 10, 15);
 
     private static CampaignLedger openLedger() {

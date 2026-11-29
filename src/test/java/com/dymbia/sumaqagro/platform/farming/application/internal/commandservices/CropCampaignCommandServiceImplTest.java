@@ -25,7 +25,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class CropCampaignCommandServiceImplTests {
+class CropCampaignCommandServiceImplTest {
 
     private final CropCampaignRepository cropCampaignRepository = mock(CropCampaignRepository.class);
     private final FieldPlotRepository fieldPlotRepository = mock(FieldPlotRepository.class);

@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class AgronomistAssignmentTests {
+class AgronomistAssignmentTest {
 
     private AgronomistAssignment newAssignment() {
         return new AgronomistAssignment(new AssignAgronomistToPlotCommand(1L, 4L, 10L), 7L);

@@ -7,7 +7,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class ResultTests {
+class ResultTest {
 
     @Test
     void shouldCreateSuccessfulResult() {

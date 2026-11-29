@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class CertificationValueObjectsTests {
+class CertificationValueObjectsTest {
 
     @Test
     void shouldAcceptPercentagesWithinRange() {

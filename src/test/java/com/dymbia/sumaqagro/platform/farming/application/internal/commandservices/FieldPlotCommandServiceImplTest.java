@@ -29,7 +29,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class FieldPlotCommandServiceImplTests {
+class FieldPlotCommandServiceImplTest {
 
     private final FieldPlotRepository fieldPlotRepository = mock(FieldPlotRepository.class);
     private final TransactionTemplate transaction = mock(TransactionTemplate.class);

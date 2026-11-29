@@ -35,7 +35,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class SubscriptionCommandServiceImplTests {
+class SubscriptionCommandServiceImplTest {
 
     private static final long USER_ID = 5L;
     private static final BigDecimal SEED_MONTHLY = new BigDecimal("29.90");

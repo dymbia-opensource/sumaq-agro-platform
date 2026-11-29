@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class FieldPlotTests {
+class FieldPlotTest {
 
     private static FieldPlot registeredPlot() {
         return new FieldPlot(new RegisterFieldPlotCommand(1L, "Parcela Apurímac", "Apurímac", BigDecimal.ONE));

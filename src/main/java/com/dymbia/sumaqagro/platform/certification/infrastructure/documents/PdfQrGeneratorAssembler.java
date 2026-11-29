@@ -30,7 +30,11 @@ import java.util.Objects;
  */
 public final class PdfQrGeneratorAssembler {
 
+    /** REST endpoint that answers the public verification with JSON. */
     public static final String PUBLIC_VERIFICATION_PATH = "/api/v1/public/traceability";
+
+    /** Page of the web application that the QR code opens to show the verification to a visitor. */
+    public static final String PUBLIC_VERIFICATION_PAGE_PATH = "/verify";
 
     private static final int QR_SIZE = 280;
 
@@ -44,7 +48,7 @@ public final class PdfQrGeneratorAssembler {
      * @param certificateNumber public certificate number
      * @param issuedByUserId    user who issues the certificate
      * @param issuedAt          issuance time
-     * @param publicBaseUrl     public site origin, without a trailing path
+     * @param publicBaseUrl     origin of the web application, without a trailing path
      * @return the PDF bytes, the QR PNG bytes and the SHA-256 hash
      */
     public static GeneratedCertificate generate(HarvestBatch batch, String certificateNumber, Long issuedByUserId,
@@ -101,9 +105,10 @@ public final class PdfQrGeneratorAssembler {
         }
     }
 
+    // The QR opens the verification page of the web application, which calls the public endpoint
     private static String verificationUrl(String publicBaseUrl, String certificateNumber, String hash) {
         String base = publicBaseUrl.endsWith("/") ? publicBaseUrl.substring(0, publicBaseUrl.length() - 1) : publicBaseUrl;
-        return base + PUBLIC_VERIFICATION_PATH
+        return base + PUBLIC_VERIFICATION_PAGE_PATH
                 + "?number=" + URLEncoder.encode(certificateNumber, StandardCharsets.UTF_8)
                 + "&hash=" + hash;
     }

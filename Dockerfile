@@ -8,7 +8,7 @@ RUN sed -i 's/\r$//' mvnw && sh mvnw -B -DskipTests package
 
 FROM eclipse-temurin:27-jre
 WORKDIR /app
-COPY --from=build /app/target/platform-1.0.0.jar app.jar
+COPY --from=build /app/target/platform-1.1.0.jar app.jar
 
 ENV SERVER_PORT=10000
 EXPOSE 10000

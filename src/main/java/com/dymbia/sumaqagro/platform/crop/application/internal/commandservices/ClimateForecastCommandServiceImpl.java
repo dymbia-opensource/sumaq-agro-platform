@@ -32,6 +32,13 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
+/**
+ * Implementation of {@code ClimateForecastCommandService}.
+ * <p>
+ * It records the climate forecast of a region from the weather provider and asks the alert service
+ * to issue agroclimatic alerts when the forecast is severe.
+ * </p>
+ */
 @Service
 public class ClimateForecastCommandServiceImpl implements ClimateForecastCommandService {
 

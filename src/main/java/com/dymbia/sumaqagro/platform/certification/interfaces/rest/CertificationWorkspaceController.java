@@ -28,6 +28,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * REST controller for the certification workspace of a cooperative.
+ * <p>
+ * It lists the harvest batches visible to the signed-in user, with their quality certificate, and
+ * downloads the PDF document of an active quality certificate.
+ * </p>
+ */
 @RestController
 @RequestMapping("/api/v1")
 public class CertificationWorkspaceController {

@@ -5,6 +5,9 @@ import com.dymbia.sumaqagro.platform.certification.interfaces.rest.resources.Ext
 
 import java.util.Objects;
 
+/**
+ * Assembler that converts a sample extraction resource into an {@code ExtractRepresentativeSampleCommand}.
+ */
 public final class ExtractRepresentativeSampleCommandFromResourceAssembler {
 
     private ExtractRepresentativeSampleCommandFromResourceAssembler() {

@@ -6,6 +6,9 @@ import com.dymbia.sumaqagro.platform.certification.interfaces.rest.resources.Gra
 
 import java.util.Objects;
 
+/**
+ * Assembler that converts a potato caliber grading resource into a {@code GradePotatoCalibersCommand}.
+ */
 public final class GradePotatoCalibersCommandFromResourceAssembler {
 
     private GradePotatoCalibersCommandFromResourceAssembler() {

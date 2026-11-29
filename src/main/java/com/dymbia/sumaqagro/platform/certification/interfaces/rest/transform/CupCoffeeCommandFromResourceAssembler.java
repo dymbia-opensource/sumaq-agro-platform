@@ -6,6 +6,9 @@ import com.dymbia.sumaqagro.platform.certification.interfaces.rest.resources.Cup
 
 import java.util.Objects;
 
+/**
+ * Assembler that converts a coffee cupping resource into a {@code CupCoffeeCommand}.
+ */
 public final class CupCoffeeCommandFromResourceAssembler {
 
     private CupCoffeeCommandFromResourceAssembler() {

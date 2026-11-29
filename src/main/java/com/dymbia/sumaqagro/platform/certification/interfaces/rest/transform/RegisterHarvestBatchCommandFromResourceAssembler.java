@@ -6,6 +6,9 @@ import com.dymbia.sumaqagro.platform.certification.interfaces.rest.resources.Reg
 
 import java.util.Objects;
 
+/**
+ * Assembler that converts a harvest batch registration resource into a {@code RegisterHarvestBatchCommand}.
+ */
 public final class RegisterHarvestBatchCommandFromResourceAssembler {
 
     private RegisterHarvestBatchCommandFromResourceAssembler() {

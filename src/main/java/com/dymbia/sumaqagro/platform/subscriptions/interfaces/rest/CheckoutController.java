@@ -5,7 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import com.dymbia.sumaqagro.platform.iam.infrastructure.authorization.sfs.model.UserDetailsImpl;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
 import com.dymbia.sumaqagro.platform.subscriptions.application.commandservices.SubscriptionCommandService;
-import com.dymbia.sumaqagro.platform.subscriptions.domain.commands.PaymentCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.PaymentCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.valueobjects.PaymentStatus;
 import com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest.resources.CheckoutResource;
 import com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest.transform.PaymentResourceFromEntityAssembler;

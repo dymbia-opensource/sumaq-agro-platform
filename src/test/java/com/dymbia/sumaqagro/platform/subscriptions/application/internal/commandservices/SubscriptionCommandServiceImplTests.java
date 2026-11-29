@@ -6,8 +6,8 @@ import com.dymbia.sumaqagro.platform.subscriptions.application.commandservices.S
 import com.dymbia.sumaqagro.platform.subscriptions.application.internal.outboundservices.payments.PaymentGateway;
 import com.dymbia.sumaqagro.platform.subscriptions.application.internal.outboundservices.payments.PaymentGateway.ProviderPayment;
 import com.dymbia.sumaqagro.platform.subscriptions.application.internal.outboundservices.payments.PaymentGateway.ProviderPaymentStatus;
-import com.dymbia.sumaqagro.platform.subscriptions.domain.commands.ConfirmPaymentCommand;
-import com.dymbia.sumaqagro.platform.subscriptions.domain.commands.StartPaymentCheckoutCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ConfirmPaymentCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.StartPaymentCheckoutCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.aggregates.Subscription;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.entities.Payment;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.entities.Plan;

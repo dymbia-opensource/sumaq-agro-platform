@@ -1,7 +1,7 @@
 package com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest;
 
 import com.dymbia.sumaqagro.platform.subscriptions.application.commandservices.SubscriptionCommandService;
-import com.dymbia.sumaqagro.platform.subscriptions.domain.commands.ConfirmPaymentCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ConfirmPaymentCommand;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;

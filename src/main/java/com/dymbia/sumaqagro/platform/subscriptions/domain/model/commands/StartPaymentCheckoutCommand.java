@@ -1,4 +1,4 @@
-package com.dymbia.sumaqagro.platform.subscriptions.domain.commands;
+package com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands;
 
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.valueobjects.BillingCycle;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.valueobjects.PlanCode;

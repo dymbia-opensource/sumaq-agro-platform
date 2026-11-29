@@ -11,6 +11,12 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * JPA adapter that implements {@code UserRepository}.
+ * <p>
+ * It publishes the domain events of a user after saving it.
+ * </p>
+ */
 @Repository
 public class UserRepositoryImpl implements UserRepository {
 

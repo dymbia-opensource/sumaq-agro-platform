@@ -10,6 +10,9 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * JPA adapter that implements {@code RoleRepository}.
+ */
 @Repository
 public class RoleRepositoryImpl implements RoleRepository {
 

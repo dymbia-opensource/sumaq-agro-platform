@@ -9,7 +9,7 @@ import org.springframework.http.ProblemDetail;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
-class ResponseEntityAssemblerTests {
+class ResponseEntityAssemblerTest {
 
     @Test
     void successResultBecomesTheResourceWithTheGivenStatus() {

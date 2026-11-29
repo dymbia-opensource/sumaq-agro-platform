@@ -17,7 +17,7 @@ import java.util.NoSuchElementException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class CooperativeTests {
+class CooperativeTest {
 
     private Cooperative newCooperative() {
         return new Cooperative(new RegisterCooperativeCommand(

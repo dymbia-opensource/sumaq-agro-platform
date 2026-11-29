@@ -24,7 +24,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class AgroclimaticAlertIssuedEventHandlerTests {
+class AgroclimaticAlertIssuedEventHandlerTest {
 
     private final ExternalFarmingService externalFarmingService = mock(ExternalFarmingService.class);
     private final ExternalIamService externalIamService = mock(ExternalIamService.class);

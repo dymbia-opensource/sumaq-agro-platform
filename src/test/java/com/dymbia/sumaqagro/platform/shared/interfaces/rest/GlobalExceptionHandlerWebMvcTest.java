@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Checks the HTTP status that the {@link GlobalExceptionHandler} gives to the standard
  * Spring MVC and Spring Security exceptions, which must not become internal server errors.
  */
-class GlobalExceptionHandlerWebMvcTests {
+class GlobalExceptionHandlerWebMvcTest {
 
     private MockMvc mockMvc;
     private Locale previousDefaultLocale;

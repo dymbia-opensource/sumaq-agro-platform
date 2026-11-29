@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class CropCampaignTests {
+class CropCampaignTest {
 
     private static CropCampaign startedCampaign(LocalDate sowingDate) {
         return new CropCampaign(new StartCropCampaignCommand(1L, "2026-I", CropType.ANDEAN_POTATO,

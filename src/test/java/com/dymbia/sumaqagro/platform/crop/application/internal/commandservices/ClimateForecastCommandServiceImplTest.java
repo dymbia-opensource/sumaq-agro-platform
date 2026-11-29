@@ -29,7 +29,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class ClimateForecastCommandServiceImplTests {
+class ClimateForecastCommandServiceImplTest {
 
     private static final Long PLOT_ID = 10L;
     private static final Long OWNER_ID = 5L;

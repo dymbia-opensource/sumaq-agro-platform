@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class ProfileTests {
+class ProfileTest {
 
     private Profile newProfile() {
         return new Profile(new CreateProfileCommand(9L, "Yamil", "Tejada"));

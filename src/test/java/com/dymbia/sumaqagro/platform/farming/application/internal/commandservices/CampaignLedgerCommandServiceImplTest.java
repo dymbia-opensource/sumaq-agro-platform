@@ -28,7 +28,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class CampaignLedgerCommandServiceImplTests {
+class CampaignLedgerCommandServiceImplTest {
 
     private final CampaignLedgerRepository campaignLedgerRepository = mock(CampaignLedgerRepository.class);
     private final CampaignLedgerCommandServiceImpl service =

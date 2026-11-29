@@ -32,7 +32,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-class PasswordRecoveryCommandServiceImplTests {
+class PasswordRecoveryCommandServiceImplTest {
 
     private static final EmailAddress EMAIL = new EmailAddress("farmer@sumaq.dev");
     private static final String RAW_TOKEN = "a".repeat(43);

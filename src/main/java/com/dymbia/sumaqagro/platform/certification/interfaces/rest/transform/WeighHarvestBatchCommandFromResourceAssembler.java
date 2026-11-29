@@ -5,6 +5,9 @@ import com.dymbia.sumaqagro.platform.certification.interfaces.rest.resources.Wei
 
 import java.util.Objects;
 
+/**
+ * Assembler that converts a harvest batch weighing resource into a {@code WeighHarvestBatchCommand}.
+ */
 public final class WeighHarvestBatchCommandFromResourceAssembler {
 
     private WeighHarvestBatchCommandFromResourceAssembler() {

@@ -3,6 +3,9 @@ package com.dymbia.sumaqagro.platform.profiles.interfaces.rest.transform;
 import com.dymbia.sumaqagro.platform.profiles.domain.model.entities.CooperativeMember;
 import com.dymbia.sumaqagro.platform.profiles.interfaces.rest.resources.CooperativeMemberResource;
 
+/**
+ * Assembler that converts a {@code CooperativeMember} into a {@code CooperativeMemberResource}.
+ */
 public final class CooperativeMemberResourceFromEntityAssembler {
 
     private CooperativeMemberResourceFromEntityAssembler() {

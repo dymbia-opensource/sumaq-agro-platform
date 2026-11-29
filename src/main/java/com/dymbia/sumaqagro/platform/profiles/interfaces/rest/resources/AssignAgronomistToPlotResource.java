@@ -4,6 +4,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
+/**
+ * Request to assign an agronomist to a plot.
+ *
+ * @param cooperativeId    the cooperative identifier
+ * @param agronomistUserId the user identifier of the agronomist
+ * @param plotId           the field plot identifier
+ */
 @Schema(
         name = "AssignAgronomistToPlotRequest",
         description = "Request payload used by the cooperative director to assign an agronomist to a plot (US-20). "

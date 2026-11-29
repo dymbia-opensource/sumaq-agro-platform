@@ -6,6 +6,9 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/**
+ * Spring Data JPA repository for field plot persistence entities.
+ */
 @Repository
 public interface FieldPlotPersistenceRepository extends JpaRepository<FieldPlotPersistenceEntity, Long> {
 

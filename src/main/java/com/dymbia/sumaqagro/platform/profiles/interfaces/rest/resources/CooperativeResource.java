@@ -2,6 +2,19 @@ package com.dymbia.sumaqagro.platform.profiles.interfaces.rest.resources;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+/**
+ * Cooperative with its institutional data.
+ *
+ * @param id                  the identifier
+ * @param ruc                 the tax identification number (11 digits)
+ * @param businessName        the legal business name
+ * @param region              the region
+ * @param managerUserId       the user identifier of the cooperative director
+ * @param institutionalEmail  the institutional email
+ * @param legalRepresentative the legal representative or manager
+ * @param headquartersAddress the headquarters address
+ * @param switchboardPhone    the switchboard phone number
+ */
 @Schema(name = "CooperativeResponse", description = "Cooperative institutional data")
 public record CooperativeResource(
         @Schema(description = "Cooperative unique identifier", example = "1")

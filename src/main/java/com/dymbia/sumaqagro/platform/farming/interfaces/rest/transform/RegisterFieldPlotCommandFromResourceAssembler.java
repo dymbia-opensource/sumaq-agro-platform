@@ -5,6 +5,9 @@ import com.dymbia.sumaqagro.platform.farming.interfaces.rest.resources.RegisterF
 
 import java.util.Objects;
 
+/**
+ * Assembler that converts a field plot registration resource into a {@code RegisterFieldPlotCommand}.
+ */
 public final class RegisterFieldPlotCommandFromResourceAssembler {
     private RegisterFieldPlotCommandFromResourceAssembler() {
     }

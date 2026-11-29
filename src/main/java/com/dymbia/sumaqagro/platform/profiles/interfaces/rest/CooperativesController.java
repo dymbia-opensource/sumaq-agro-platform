@@ -35,6 +35,13 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * REST controller for cooperatives.
+ * <p>
+ * It registers and updates cooperatives, manages their member roster and invites agronomists to
+ * their technical team.
+ * </p>
+ */
 @RestController
 @RequestMapping(value = "/api/v1/cooperatives", produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "Cooperatives", description = "Cooperative registration, institutional data, members and agronomist invitations")

@@ -6,6 +6,9 @@ import com.dymbia.sumaqagro.platform.profiles.interfaces.rest.resources.UpdatePr
 
 import java.util.Locale;
 
+/**
+ * Assembler that converts an update profile resource into an {@code UpdateProfileCommand}.
+ */
 public final class UpdateProfileCommandFromResourceAssembler {
 
     private UpdateProfileCommandFromResourceAssembler() {

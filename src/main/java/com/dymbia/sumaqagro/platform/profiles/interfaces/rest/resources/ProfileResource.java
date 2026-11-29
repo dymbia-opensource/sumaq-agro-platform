@@ -2,6 +2,20 @@ package com.dymbia.sumaqagro.platform.profiles.interfaces.rest.resources;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+/**
+ * User profile. The contact data is only filled for the owner of the profile.
+ *
+ * @param id                the identifier
+ * @param userId            the IAM user identifier
+ * @param firstName         the first name
+ * @param lastName          the last name
+ * @param fullName          the full name
+ * @param email             the email address
+ * @param phoneNumber       the phone number
+ * @param photoUrl          the URL of the profile photo
+ * @param preferredLanguage the preferred language (ES or EN)
+ * @param dni               the national identity document (8 digits)
+ */
 @Schema(name = "ProfileResponse", description = "Profile information response")
 public record ProfileResource(
         @Schema(description = "Profile unique identifier", example = "1")

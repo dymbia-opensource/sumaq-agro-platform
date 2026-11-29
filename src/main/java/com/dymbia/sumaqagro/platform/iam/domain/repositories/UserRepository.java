@@ -6,6 +6,9 @@ import com.dymbia.sumaqagro.platform.iam.domain.model.valueobjects.EmailAddress;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Repository for the {@code User} aggregate.
+ */
 public interface UserRepository {
 
     Optional<User> findById(Long id);

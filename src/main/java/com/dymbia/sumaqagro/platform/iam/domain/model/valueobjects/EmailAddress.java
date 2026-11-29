@@ -3,6 +3,11 @@ package com.dymbia.sumaqagro.platform.iam.domain.model.valueobjects;
 import java.util.Locale;
 import java.util.Objects;
 
+/**
+ * Email address of a user account.
+ *
+ * @param value the email address
+ */
 public record EmailAddress(String value) {
 
     public EmailAddress {

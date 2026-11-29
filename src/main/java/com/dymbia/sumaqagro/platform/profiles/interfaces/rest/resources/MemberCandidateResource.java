@@ -2,6 +2,17 @@ package com.dymbia.sumaqagro.platform.profiles.interfaces.rest.resources;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+/**
+ * Producer account that the director can add as a cooperative member.
+ *
+ * @param userId        the IAM user identifier
+ * @param email         the email address
+ * @param firstName     the first name
+ * @param lastName      the last name
+ * @param dni           the national identity document (8 digits)
+ * @param phoneNumber   the phone number
+ * @param alreadyMember whether the account is already a member of the cooperative
+ */
 @Schema(name = "MemberCandidateResponse",
         description = "Data of a producer account the director can add to the member list, read from its profile")
 public record MemberCandidateResource(

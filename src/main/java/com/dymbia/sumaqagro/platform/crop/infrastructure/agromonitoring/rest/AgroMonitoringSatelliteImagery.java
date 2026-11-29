@@ -16,6 +16,12 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Optional;
 
+/**
+ * {@code SatelliteImagery} implementation backed by the AgroMonitoring REST API.
+ * <p>
+ * It reads the latest satellite scene of a polygon and its NDVI and NDWI statistics.
+ * </p>
+ */
 @Component
 public class AgroMonitoringSatelliteImagery implements SatelliteImagery {
 

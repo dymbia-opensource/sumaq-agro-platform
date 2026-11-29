@@ -32,6 +32,13 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * REST controller for the agronomist assignments of the plots of a cooperative.
+ * <p>
+ * The director assigns an agronomist of the technical team to a plot, reassigns it and reads the
+ * assignments with their history.
+ * </p>
+ */
 @RestController
 @RequestMapping(value = "/api/v1/agronomist-assignments", produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "Agronomist Assignments", description = "Assignment of agronomists to the plots of cooperative members")

@@ -12,6 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Implementation of {@code FieldPlotQueryService}.
+ */
 @Service
 @Transactional(readOnly = true)
 public class FieldPlotQueryServiceImpl implements FieldPlotQueryService {

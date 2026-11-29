@@ -18,6 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
+/**
+ * Implementation of {@code AgronomistAssignmentCommandService}.
+ * <p>
+ * It assigns and reassigns the agronomist in charge of a plot of a cooperative member.
+ * </p>
+ */
 @Service
 public class AgronomistAssignmentCommandServiceImpl implements AgronomistAssignmentCommandService {
 

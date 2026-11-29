@@ -10,6 +10,9 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Spring Data JPA repository for payment persistence entities.
+ */
 public interface PaymentPersistenceRepository extends JpaRepository<PaymentPersistenceEntity, Long> {
 
     List<PaymentPersistenceEntity> findByUserIdOrderByAttemptedAtDescIdDesc(long userId);

@@ -3,6 +3,18 @@ package com.dymbia.sumaqagro.platform.profiles.interfaces.rest.resources;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 
+/**
+ * Request to register a cooperative.
+ *
+ * @param ruc                 the tax identification number (11 digits)
+ * @param businessName        the legal business name
+ * @param region              the region
+ * @param managerUserId       the user identifier of the cooperative director
+ * @param institutionalEmail  the institutional email
+ * @param legalRepresentative the legal representative or manager
+ * @param headquartersAddress the headquarters address
+ * @param switchboardPhone    the switchboard phone number
+ */
 @Schema(
         name = "RegisterCooperativeRequest",
         description = "Request payload for registering a cooperative (US-17). The last four fields are optional.",

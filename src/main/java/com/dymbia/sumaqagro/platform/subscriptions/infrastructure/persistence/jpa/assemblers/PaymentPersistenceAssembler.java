@@ -3,6 +3,9 @@ package com.dymbia.sumaqagro.platform.subscriptions.infrastructure.persistence.j
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.entities.Payment;
 import com.dymbia.sumaqagro.platform.subscriptions.infrastructure.persistence.jpa.entities.PaymentPersistenceEntity;
 
+/**
+ * Assembler between the {@code Payment} domain entity and its persistence entity.
+ */
 public final class PaymentPersistenceAssembler {
 
     private PaymentPersistenceAssembler() {

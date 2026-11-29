@@ -8,6 +8,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+/**
+ * Implementation of {@code ClimateForecastQueryService}.
+ */
 @Service
 public class ClimateForecastQueryServiceImpl implements ClimateForecastQueryService {
 

@@ -1,6 +1,6 @@
 package com.dymbia.sumaqagro.platform.certification.application.internal.commandservices;
 
-import com.dymbia.sumaqagro.platform.certification.application.acl.ExternalProfilesService;
+import com.dymbia.sumaqagro.platform.certification.application.internal.outboundservices.acl.ExternalProfilesService;
 import com.dymbia.sumaqagro.platform.certification.application.commandservices.HarvestBatchCommandService;
 import com.dymbia.sumaqagro.platform.certification.domain.model.aggregates.HarvestBatch;
 import com.dymbia.sumaqagro.platform.certification.domain.model.commands.CupCoffeeCommand;

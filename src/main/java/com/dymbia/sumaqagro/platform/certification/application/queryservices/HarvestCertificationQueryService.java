@@ -1,6 +1,6 @@
 package com.dymbia.sumaqagro.platform.certification.application.queryservices;
 
-import com.dymbia.sumaqagro.platform.certification.application.acl.ExternalFarmingService;
+import com.dymbia.sumaqagro.platform.certification.application.internal.outboundservices.acl.ExternalFarmingService;
 import com.dymbia.sumaqagro.platform.certification.domain.model.aggregates.HarvestBatch;
 import com.dymbia.sumaqagro.platform.certification.domain.model.aggregates.QualityCertificate;
 import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetAllHarvestBatchesByCooperativeIdAndMemberIdsQuery;

@@ -2,10 +2,10 @@ package com.dymbia.sumaqagro.platform.subscriptions.application.commandservices;
 
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
-import com.dymbia.sumaqagro.platform.subscriptions.domain.commands.CancelSubscriptionCommand;
-import com.dymbia.sumaqagro.platform.subscriptions.domain.commands.ConfirmPaymentCommand;
-import com.dymbia.sumaqagro.platform.subscriptions.domain.commands.PaymentCommand;
-import com.dymbia.sumaqagro.platform.subscriptions.domain.commands.StartPaymentCheckoutCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.CancelSubscriptionCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ConfirmPaymentCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.PaymentCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.StartPaymentCheckoutCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.aggregates.Subscription;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.entities.Payment;
 

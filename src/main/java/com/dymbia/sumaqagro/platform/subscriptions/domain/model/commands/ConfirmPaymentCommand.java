@@ -1,4 +1,4 @@
-package com.dymbia.sumaqagro.platform.subscriptions.domain.commands;
+package com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands;
 
 /**
  * Command to apply the outcome of a provider payment.

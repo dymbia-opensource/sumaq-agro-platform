@@ -5,7 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import com.dymbia.sumaqagro.platform.iam.infrastructure.authorization.sfs.model.UserDetailsImpl;
 import com.dymbia.sumaqagro.platform.subscriptions.application.queryservices.SubscriptionQueryService;
 import com.dymbia.sumaqagro.platform.subscriptions.application.commandservices.SubscriptionCommandService;
-import com.dymbia.sumaqagro.platform.subscriptions.domain.commands.CancelSubscriptionCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.CancelSubscriptionCommand;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;

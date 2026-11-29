@@ -1,7 +1,7 @@
 package com.dymbia.sumaqagro.platform.subscriptions.application.internal.commandservices;
 
 import com.dymbia.sumaqagro.platform.subscriptions.application.commandservices.PlanCommandService;
-import com.dymbia.sumaqagro.platform.subscriptions.domain.commands.SeedPlansCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.SeedPlansCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.entities.Plan;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.valueobjects.PlanCode;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.repositories.PlanRepository;

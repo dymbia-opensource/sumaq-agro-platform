@@ -10,6 +10,9 @@ import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Implementation of {@code ProfileCommandService}.
+ */
 @Service
 public class ProfileCommandServiceImpl implements ProfileCommandService {
 

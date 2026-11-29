@@ -9,6 +9,17 @@ import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 
+/**
+ * Request to add a member to the roster of a cooperative.
+ *
+ * @param dni       the national identity document (8 digits)
+ * @param firstName the first name
+ * @param lastName  the last name
+ * @param community the rural community of the member
+ * @param joinedAt  the date the member joined the cooperative
+ * @param userId    the IAM user identifier
+ * @param email     the email address
+ */
 @Schema(
         name = "AddCooperativeMemberRequest",
         description = "Request payload for adding a member to a cooperative (US-18). joinedAt is optional; "

@@ -11,6 +11,9 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Spring Data JPA repository for cooperative persistence entities.
+ */
 @Repository
 public interface CooperativePersistenceRepository extends JpaRepository<CooperativePersistenceEntity, Long> {
 

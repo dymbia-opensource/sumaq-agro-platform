@@ -5,6 +5,11 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+/**
+ * Request to link a cooperative member to the producer account of an email.
+ *
+ * @param email the email address
+ */
 @Schema(
         name = "LinkCooperativeMemberAccountRequest",
         description = "Email of the producer account a member signs in with",

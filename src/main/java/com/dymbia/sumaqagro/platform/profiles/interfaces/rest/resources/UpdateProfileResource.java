@@ -5,6 +5,16 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+/**
+ * Request to update a user profile. An empty DNI removes it.
+ *
+ * @param firstName         the first name
+ * @param lastName          the last name
+ * @param phoneNumber       the phone number
+ * @param photoUrl          the URL of the profile photo
+ * @param preferredLanguage the preferred language (ES or EN)
+ * @param dni               the national identity document (8 digits)
+ */
 @Schema(
         name = "UpdateProfileRequest",
         description = "Request payload for updating a profile. photoUrl and preferredLanguage are optional; "

@@ -5,6 +5,11 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+/**
+ * Request to invite an agronomist by email.
+ *
+ * @param email the email address
+ */
 @Schema(
         name = "InviteAgronomistRequest",
         description = "Request payload for inviting an agronomist by email (US-19)",

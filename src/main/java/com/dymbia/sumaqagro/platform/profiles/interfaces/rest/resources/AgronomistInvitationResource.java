@@ -4,6 +4,16 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
 
+/**
+ * Invitation of an agronomist to the technical team of a cooperative.
+ *
+ * @param id               the identifier
+ * @param cooperativeId    the cooperative identifier
+ * @param email            the email address
+ * @param status           the current status
+ * @param sentAt           when the invitation was sent
+ * @param agronomistUserId the user identifier of the agronomist
+ */
 @Schema(name = "AgronomistInvitationResponse", description = "Invitation sent to an agronomist")
 public record AgronomistInvitationResource(
         @Schema(description = "Invitation unique identifier", example = "1")

@@ -1,5 +1,10 @@
 package com.dymbia.sumaqagro.platform.profiles.domain.model.queries;
 
+/**
+ * Query to get a cooperative by its identifier.
+ *
+ * @param cooperativeId the cooperative identifier
+ */
 public record GetCooperativeByIdQuery(Long cooperativeId) {
     public GetCooperativeByIdQuery {
         if (cooperativeId == null || cooperativeId <= 0) {

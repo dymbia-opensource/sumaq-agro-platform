@@ -4,6 +4,9 @@ import com.dymbia.sumaqagro.platform.profiles.domain.model.aggregates.Agronomist
 import com.dymbia.sumaqagro.platform.profiles.interfaces.rest.resources.AgronomistAssignmentResource;
 import com.dymbia.sumaqagro.platform.profiles.interfaces.rest.resources.AssignmentHistoryEntryResource;
 
+/**
+ * Assembler that converts an {@code AgronomistAssignment} into an {@code AgronomistAssignmentResource}.
+ */
 public final class AgronomistAssignmentResourceFromEntityAssembler {
 
     private AgronomistAssignmentResourceFromEntityAssembler() {

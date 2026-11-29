@@ -31,6 +31,12 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * REST controller for user profiles.
+ * <p>
+ * The owner of a profile reads and updates it; other users only see the public name.
+ * </p>
+ */
 @RestController
 @RequestMapping(value = "/api/v1/profiles", produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "Profiles", description = "User profile endpoints")

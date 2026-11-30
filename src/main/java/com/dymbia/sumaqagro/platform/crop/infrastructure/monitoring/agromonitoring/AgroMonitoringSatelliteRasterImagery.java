@@ -1,4 +1,4 @@
-package com.dymbia.sumaqagro.platform.crop.infrastructure.agromonitoring.rest;
+package com.dymbia.sumaqagro.platform.crop.infrastructure.monitoring.agromonitoring;
 
 import com.dymbia.sumaqagro.platform.crop.application.internal.outboundservices.monitoring.SatelliteRasterImagery;
 import com.dymbia.sumaqagro.platform.crop.domain.model.valueobjects.SatelliteIndex;

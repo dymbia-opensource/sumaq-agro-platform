@@ -19,6 +19,8 @@ public interface PaymentPersistenceRepository extends JpaRepository<PaymentPersi
 
     Optional<PaymentPersistenceEntity> findByReference(String reference);
 
+    boolean existsByReferenceAndUserId(String reference, long userId);
+
     // The browser confirmation and the provider notification can arrive at the same time
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select payment from PaymentPersistenceEntity payment where payment.reference = :reference")

@@ -7,6 +7,7 @@ import com.dymbia.sumaqagro.platform.farming.domain.model.queries.GetCampaignLed
 import com.dymbia.sumaqagro.platform.farming.interfaces.rest.resources.CampaignLedgerResource;
 import com.dymbia.sumaqagro.platform.farming.interfaces.rest.resources.EstimateCampaignYieldResource;
 import com.dymbia.sumaqagro.platform.farming.interfaces.rest.resources.RecordDailyLaborExpenseResource;
+import com.dymbia.sumaqagro.platform.farming.interfaces.rest.resources.RecordExpenseResource;
 import com.dymbia.sumaqagro.platform.farming.interfaces.rest.resources.RecordFieldFreightExpenseResource;
 import com.dymbia.sumaqagro.platform.farming.interfaces.rest.resources.RecordInputExpenseResource;
 import com.dymbia.sumaqagro.platform.farming.interfaces.rest.transform.CampaignLedgerResourceFromEntityAssembler;
@@ -18,6 +19,7 @@ import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ProblemDetailFromApplicationErrorAssembler;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -25,6 +27,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -78,6 +81,28 @@ public class CampaignLedgersController {
                         ApplicationError.notFound(CAMPAIGN_LEDGER, campaignLedgerId.toString())));
     }
 
+    @PostMapping("{campaignLedgerId}/expenses")
+    @Operation(summary = "Record a campaign expense",
+            description = "Use INPUTS, LABOR or FREIGHT as category and supply the corresponding fields.")
+    @ApiResponse(responseCode = "201", description = "Expense recorded",
+            content = @Content(schema = @Schema(implementation = CampaignLedgerResource.class)))
+    @ApiResponse(responseCode = "400", description = "Invalid expense data")
+    @ApiResponse(responseCode = "404", description = "Campaign ledger not found")
+    @ApiResponse(responseCode = "409", description = "The campaign is finished")
+    public ResponseEntity<?> recordExpense(@PathVariable Long campaignLedgerId,
+                                           @Valid @RequestBody RecordExpenseResource resource) {
+        return switch (resource.category()) {
+            case INPUTS -> recordInputExpense(campaignLedgerId, new RecordInputExpenseResource(
+                    resource.inputName(), resource.quantity(), resource.unitPrice(),
+                    resource.expenseDate(), resource.clientSyncId()));
+            case LABOR -> recordDailyLaborExpense(campaignLedgerId, new RecordDailyLaborExpenseResource(
+                    resource.activity(), resource.workers(), resource.days(), resource.dailyWage(),
+                    resource.expenseDate(), resource.clientSyncId()));
+            case FREIGHT -> recordFieldFreightExpense(campaignLedgerId, new RecordFieldFreightExpenseResource(
+                    resource.route(), resource.cost(), resource.expenseDate(), resource.clientSyncId()));
+        };
+    }
+
     /**
      * Records an input expense: seeds, fertilizers, pesticides (US-37).
      *
@@ -94,6 +119,7 @@ public class CampaignLedgersController {
             @ApiResponse(responseCode = "404", description = "Campaign ledger not found"),
             @ApiResponse(responseCode = "409", description = "Conflict - The campaign is finished")
     })
+    @Hidden
     @PostMapping("{campaignLedgerId}/expenses/inputs")
     public ResponseEntity<?> recordInputExpense(
             @PathVariable
@@ -120,6 +146,7 @@ public class CampaignLedgersController {
             @ApiResponse(responseCode = "404", description = "Campaign ledger not found"),
             @ApiResponse(responseCode = "409", description = "Conflict - The campaign is finished")
     })
+    @Hidden
     @PostMapping("{campaignLedgerId}/expenses/labor")
     public ResponseEntity<?> recordDailyLaborExpense(
             @PathVariable
@@ -146,6 +173,7 @@ public class CampaignLedgersController {
             @ApiResponse(responseCode = "404", description = "Campaign ledger not found"),
             @ApiResponse(responseCode = "409", description = "Conflict - The campaign is finished")
     })
+    @Hidden
     @PostMapping("{campaignLedgerId}/expenses/freight")
     public ResponseEntity<?> recordFieldFreightExpense(
             @PathVariable

@@ -10,6 +10,8 @@ public interface PaymentRepository {
 
     List<Payment> findByUserId(long userId);
 
+    boolean existsByReferenceAndUserId(String reference, long userId);
+
     /**
      * Finds a payment by its reference and locks it until the transaction ends, so the same
      * payment is never applied twice.

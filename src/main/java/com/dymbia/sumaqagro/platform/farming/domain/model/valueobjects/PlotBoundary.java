@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Gatherers;
 
 /**
  * Polygon of a field plot
@@ -53,12 +54,14 @@ public record PlotBoundary(List<GeoCoordinate> vertices) {
     {
         double meanLatitude =
                 Math.toRadians(vertices.stream().mapToDouble(GeoCoordinate::latitude).average().orElse(0));
-        double doubleArea = 0;
-        for (int i = 0; i < vertices.size(); i++) {
-            var current = vertices.get(i);
-            var next = vertices.get((i + 1) % vertices.size());
-            doubleArea += x(current, meanLatitude) * y(next) - x(next, meanLatitude) * y(current);
-        }
+        double doubleArea = closedRing().stream()
+                .gather(Gatherers.windowSliding(2))
+                .mapToDouble(edge -> {
+                    var current = edge.getFirst();
+                    var next = edge.getLast();
+                    return x(current, meanLatitude) * y(next) - x(next, meanLatitude) * y(current);
+                })
+                .reduce(0, Double::sum);
        double squareMeters = Math.abs(doubleArea) / 2;
        return BigDecimal.valueOf(squareMeters/SQUARE_METERS_PER_HECTARE).setScale(2, RoundingMode.HALF_UP);
     }

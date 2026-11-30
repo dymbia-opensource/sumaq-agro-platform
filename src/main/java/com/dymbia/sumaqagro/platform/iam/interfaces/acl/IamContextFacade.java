@@ -1,8 +1,10 @@
 package com.dymbia.sumaqagro.platform.iam.interfaces.acl;
 
+import com.dymbia.sumaqagro.platform.iam.application.queryservices.UserQueryService;
 import com.dymbia.sumaqagro.platform.iam.domain.model.aggregates.User;
+import com.dymbia.sumaqagro.platform.iam.domain.model.queries.GetUserByEmailQuery;
+import com.dymbia.sumaqagro.platform.iam.domain.model.queries.GetUserByIdQuery;
 import com.dymbia.sumaqagro.platform.iam.domain.model.valueobjects.EmailAddress;
-import com.dymbia.sumaqagro.platform.iam.domain.repositories.UserRepository;
 import org.springframework.stereotype.Service;
 
 /**
@@ -16,10 +18,10 @@ import org.springframework.stereotype.Service;
 @Service
 public class IamContextFacade {
 
-    private final UserRepository userRepository;
+    private final UserQueryService users;
 
-    public IamContextFacade(UserRepository userRepository) {
-        this.userRepository = userRepository;
+    public IamContextFacade(UserQueryService users) {
+        this.users = users;
     }
 
     /**
@@ -27,7 +29,7 @@ public class IamContextFacade {
      */
     public Long fetchUserIdByEmail(String email) {
         if (email == null || email.isBlank()) return 0L;
-        return userRepository.findByEmail(new EmailAddress(email))
+        return users.handle(new GetUserByEmailQuery(new EmailAddress(email)))
                 .map(User::getId)
                 .orElse(0L);
     }
@@ -37,14 +39,14 @@ public class IamContextFacade {
      */
     public String fetchEmailByUserId(Long userId) {
         if (userId == null || userId <= 0) return "";
-        return userRepository.findById(userId)
+        return users.handle(new GetUserByIdQuery(userId))
                 .map(user -> user.getEmail().value())
                 .orElse("");
     }
 
     public boolean userHasRole(Long userId, String roleName) {
         if (userId == null || userId <= 0 || roleName == null) return false;
-        return userRepository.findById(userId)
+        return users.handle(new GetUserByIdQuery(userId))
                 .map(user -> user.getRoles().stream()
                         .anyMatch(role -> role.getStringName().equals(roleName)))
                 .orElse(false);

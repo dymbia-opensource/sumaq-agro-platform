@@ -321,7 +321,7 @@ Acceptance criteria:
   - When the API reads the payment back from Mercado Pago
   - Then the API applies it once (repeated notifications have no effect) and always responds `200 OK`.
 
-Note: `POST /api/v1/subscriptions/me/checkout` (body: planCode, billingCycle, simulatedOutcome) only exists when `subscriptions.demo-payments.enabled=true`; it simulates a completed or rejected payment for demos without Mercado Pago.
+Note: `POST /api/v1/subscriptions/me/simulated-payments` (body: planCode, billingCycle, simulatedOutcome) only exists when `subscriptions.demo-payments.enabled=true`. It simulates a completed or rejected payment without contacting Mercado Pago. `/api/v1/subscriptions/me/checkout` remains a compatibility alias.
 
 ---
 
@@ -435,10 +435,11 @@ Acceptance criteria:
   - When the API finds the ledger
   - Then the API responds `200 OK` and returns: id (Long), cropCampaignId, yieldUnit, expectedYield, actualYield, frozen (Boolean), currency, totalInvestment, breakevenPrice, entries (Array of: id, category, description, quantity, unitPrice, total, expenseDate, notes, clientSyncId); for an unknown ledger it responds `404 Not Found`.
 - Scenario: Record an expense
-  - Given a POST request is received to one of:
-    - `/api/v1/campaign-ledgers/{campaignLedgerId}/expenses/inputs` with: inputName, quantity, unitPrice, expenseDate, clientSyncId
-    - `/api/v1/campaign-ledgers/{campaignLedgerId}/expenses/labor` with: activity, workers, days, dailyWage, expenseDate, clientSyncId
-    - `/api/v1/campaign-ledgers/{campaignLedgerId}/expenses/freight` with: route, cost, expenseDate, clientSyncId
+  - Given a POST request to `/api/v1/campaign-ledgers/{campaignLedgerId}/expenses` with `category`, `expenseDate`, and optional `clientSyncId`:
+    - `INPUTS` also takes `inputName`, `quantity`, and `unitPrice`.
+    - `LABOR` also takes `activity`, `workers`, `days`, and `dailyWage`.
+    - `FREIGHT` also takes `route` and `cost`.
+  - The previous `/expenses/inputs`, `/expenses/labor`, and `/expenses/freight` paths remain available for existing clients.
   - When the ledger is not frozen and the values are valid
   - Then the API responds `201 Created` and returns the ledger with the new entry and the recalculated totalInvestment and breakevenPrice.
 - Scenario: Offline expense sent twice
@@ -463,7 +464,9 @@ As a frontend developer, I want to import and list NDVI/NDWI observations of a p
 
 Acceptance criteria:
 - Scenario: Import an observation
-  - Given a POST request to `/api/v1/satellite-observations/imports` is received with a body containing: plotId (Long), start (Instant), end (Instant)
+  - Given a POST request to `/api/v1/satellite-observations/imports` with `plotId`:
+    - `mode: DATE_RANGE` takes `start` and `end` as instants. This mode is the default when `mode` is omitted.
+    - `mode: LATEST` searches the configured archive without `start` or `end`. `/imports/latest` remains a compatibility alias.
   - When the plot has a polygon in AgroMonitoring and imagery exists for the period
   - Then the API responds `200 OK` and returns the observation with attributes: id (Long), plotId, capturedAt (Instant), source (String), ndviMean (Double), ndwiMean (Double), cloudCoveragePercent (Double), surfaceTempKelvin (Double).
 - Scenario: Get observations

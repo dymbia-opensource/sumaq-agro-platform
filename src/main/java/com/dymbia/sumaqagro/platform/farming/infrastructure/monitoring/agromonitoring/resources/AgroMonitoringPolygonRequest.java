@@ -1,4 +1,4 @@
-package com.dymbia.sumaqagro.platform.farming.infrastructure.agromonitoring.rest.resources;
+package com.dymbia.sumaqagro.platform.farming.infrastructure.monitoring.agromonitoring.resources;
 
 import com.dymbia.sumaqagro.platform.farming.domain.model.valueobjects.PlotBoundary;
 import com.fasterxml.jackson.annotation.JsonProperty;

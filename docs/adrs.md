@@ -18,7 +18,7 @@ This document maintains Architecture Decision Records (ADRs) for the **SumaqAgro
 - [ADR-010: Aggregate References by Identity (FieldPlotId, CropCampaignId)](#adr-010-aggregate-references-by-identity-fieldplotid-cropcampaignid)
 - [ADR-011: Adoption of RFC 9457 Problem Details for REST Error Responses](#adr-011-adoption-of-rfc-9457-problem-details-for-rest-error-responses)
 - [ADR-012: Virtual Threads and Concurrency Optimization via Project Loom](#adr-012-virtual-threads-and-concurrency-optimization-via-project-loom)
-- [ADR-013: Sequenced Collections in the Plot Boundary Value Object](#adr-013-sequenced-collections-in-the-plot-boundary-value-object)
+- [ADR-013: Sequenced Collections and Stream Gatherers in the Plot Boundary Value Object](#adr-013-sequenced-collections-and-stream-gatherers-in-the-plot-boundary-value-object)
 - [ADR-014: Mercado Pago Checkout Pro behind a PaymentGateway Port, Confirmed Server-Side](#adr-014-mercado-pago-checkout-pro-behind-a-paymentgateway-port-confirmed-server-side)
 - [ADR-015: AgroMonitoring Integration behind Outbound Monitoring Ports](#adr-015-agromonitoring-integration-behind-outbound-monitoring-ports)
 - [ADR-016: Transactional Email through Brevo behind Email Sender Ports](#adr-016-transactional-email-through-brevo-behind-email-sender-ports)
@@ -42,7 +42,8 @@ We structure the system as a **Modular Monolith** applying **Domain-Driven Desig
 1. **Bounded Contexts**: `iam`, `profiles`, `subscriptions`, `farming` (Field Management), `crop` (Crop Health), `certification` (Harvest Certification), and the `shared` kernel.
 2. **Layer Separation**: Each context defines `domain`, `application`, `infrastructure`, and `interfaces`.
 3. **Dependency Rule**: Dependencies point inward toward the `domain` layer. Domain classes never depend on application, infrastructure, or interface layers.
-4. **Anti-Corruption Layer (ACL)**: Cross-context communication is governed through explicit facades (`IamContextFacade`, `ProfilesContextFacade`, `SubscriptionsContextFacade`, `FarmingContextFacade`).
+4. **Anti-Corruption Layer (ACL)**: Synchronous cross-context communication uses explicit facades (`IamContextFacade`, `ProfilesContextFacade`, `SubscriptionsContextFacade`, `FarmingContextFacade`). Asynchronous notifications use published integration events (ADR-020).
+5. **Document Rendering**: Certification uses an outbound document-rendering port. The PDF and QR implementation stays in infrastructure.
 
 ### Consequences
 - **Positive**: Strict domain boundaries, high testability of business logic without database dependencies, clean evolution path toward independent services if needed.
@@ -62,7 +63,7 @@ Models optimized for state mutation (invariants, validations, transactional cons
 We implement a lightweight **CQRS** pattern across all bounded contexts:
 1. **Command Services**: Dedicated interfaces (`*CommandService`) accepting immutable Java `record` commands (e.g., `RegisterFieldPlotCommand`, `SignInCommand`, `IssueQualityCertificateCommand`) for state-changing operations and returning `Result<T, ApplicationError>`.
 2. **Query Services**: Dedicated interfaces (`*QueryService`) accepting immutable Java `record` queries (e.g., `GetFieldPlotByIdQuery`, `GetAllPlansQuery`) for read-only operations and returning domain aggregates or collections.
-3. **Immutability**: All commands and queries are immutable Java `record`s that validate themselves in their compact constructors.
+3. **Immutability**: Commands and queries are immutable Java `record`s. Records with constrained inputs validate them at construction.
 
 ### Consequences
 - **Positive**: Clear separation of side-effecting operations and read operations, easier optimization of query paths, highly testable service contracts.
@@ -80,9 +81,10 @@ Bounded contexts need to interact: Crop Health reads plot polygons from Field Ma
 
 ### Decision
 We implement **Anti-Corruption Layers (ACL)** and **Context Facades** for cross-context collaboration:
-1. **Exposed Facades**: Contexts expose a facade in `interfaces.acl` (`FarmingContextFacade`, `ProfilesContextFacade`, `SubscriptionsContextFacade`, with their implementations in `application.acl`, and `IamContextFacade`) that returns primitives or simple records, never aggregates.
-2. **Outbound Adapters**: Crop Health and Profiles reach other contexts through outbound services in `application.internal.outboundservices.acl` (`ExternalFarmingService`, `ExternalIamService`); Harvest Certification does it through `ExternalFarmingService` and `ExternalProfilesService`, implemented in `infrastructure.acl`. IAM, Field Management, and the quota checks of Profiles call the other facade directly from the command service, because they only need one or two calls.
-3. **Synchronous Calls**: Cross-context collaboration is synchronous and runs inside the caller's transaction, so quota checks and ownership checks are consistent with the change being made.
+1. **Exposed Facades**: Contexts expose a facade in `interfaces.acl` (`FarmingContextFacade`, `ProfilesContextFacade`, `SubscriptionsContextFacade`, with their implementations in `application.acl`, and `IamContextFacade`) that delegates to local command or query services and returns simple values or records.
+2. **Outbound Adapters**: Consuming contexts reach other contexts through outbound services in `application.internal.outboundservices.acl` (for example, `ExternalFarmingService`, `ExternalIamService`, `ExternalProfilesService`, and `ExternalSubscriptionsService`).
+3. **Synchronous Calls**: Facade calls execute synchronously. Operations that require a shared consistency boundary, such as quota locks, require the caller's transaction.
+4. **Integration Events**: A context publishes a separate integration event for asynchronous cross-context notifications (ADR-020).
 
 ### Consequences
 - **Positive**: Bounded contexts remain autonomous; changes to internal context structures do not break external consumers.
@@ -140,7 +142,7 @@ The platform requires secure authentication and role-based authorization for pro
 
 ### Decision
 We implement stateless JWT authentication integrated with Spring Security:
-1. **JWT Generation & Validation**: `TokenService` / `TokenServiceImpl` issues and validates HMAC-SHA signed JWTs (the key comes from `authorization.jwt.secret`; JJWT picks HS256/HS384/HS512 from its length) with a configurable expiration in minutes.
+1. **JWT Generation & Validation**: `TokenService` / `TokenServiceImpl` issues and validates HMAC-SHA signed JWTs (the key comes from `authorization.jwt.secret`; JJWT picks HS256/HS384/HS512 from its length) with a configurable expiration in minutes. This follows the reference implementation, which also calls `signWith(key)`.
 2. **Password Hashing**: `HashingService` / `HashingServiceImpl` (through `BCryptHashingService`) uses BCrypt.
 3. **Security DSL**: `WebSecurityConfiguration` configures stateless sessions (`SessionCreationPolicy.STATELESS`), method security (`@EnableMethodSecurity`), CORS, and the `BearerAuthorizationRequestFilter`.
 4. **Roles**: `ROLE_FARMER`, `ROLE_COOPERATIVE_DIRECTOR`, and `ROLE_AGRONOMIST`, seeded on startup by `ApplicationReadyEventHandler`.
@@ -161,7 +163,7 @@ Accepted
 Infrastructure components (persistence, security, external APIs, email, concurrency, documentation, internationalization) must be easy to locate across seven modules.
 
 ### Decision
-We standardize infrastructure packaging following the taxonomy:
+We organize infrastructure packages by technical capability first, followed by the technology or provider that implements it. Configuration classes may live in a dedicated configuration subpackage:
 `infrastructure.<technology-type>.<manufacturer-technology-name>[.configuration]`
 
 Examples across contexts:
@@ -173,7 +175,7 @@ Examples across contexts:
 - `iam.infrastructure.authorization.sfs.configuration` (Spring Framework Security)
 - `iam.infrastructure.tokens.jwt` and `iam.infrastructure.hashing.bcrypt` (JJWT, BCrypt)
 - `subscriptions.infrastructure.payments.mercadopago` (Mercado Pago)
-- `farming.infrastructure.agromonitoring.rest` and `crop.infrastructure.agromonitoring.rest` (AgroMonitoring)
+- `farming.infrastructure.monitoring.agromonitoring` and `crop.infrastructure.monitoring.agromonitoring` (AgroMonitoring)
 
 ### Consequences
 - **Positive**: Predictable, consistent navigation across all bounded contexts and the shared kernel.
@@ -210,11 +212,11 @@ Aggregates accumulate domain events via `registerDomainEvent(...)` from `Abstrac
 
 ### Decision
 1. A `DomainEventPublisher` component lives in `com.dymbia.sumaqagro.platform.shared.infrastructure.events`.
-2. Repository adapters inject `DomainEventPublisher` and call `publishAndClearEvents(aggregate)` after persisting the aggregate.
+2. Repository adapters for event-producing aggregates inject `DomainEventPublisher` and call `publishAndClearEvents(aggregate)` after persisting the aggregate.
 3. Events are published through Spring's `ApplicationEventPublisher` and handled by `*EventHandler` classes in `application.internal.eventhandlers`.
 
 ### Consequences
-- **Positive**: Uniform event lifecycle in every bounded context; handlers such as `PlotBoundaryDelineatedEventHandler` or `BatchGradedEventHandler` reliably receive the events.
+- **Positive**: Uniform event lifecycle in every bounded context; handlers such as `PlotBoundaryDelineatedEventHandler` or `BatchGradedEventHandler` receive the events through the in-process publisher. Transactional listeners determine whether they run before or after commit (ADR-017).
 - **Negative**: Repository adapters must coordinate with `DomainEventPublisher` during persistence.
 
 ---
@@ -230,7 +232,7 @@ Crop campaigns, ledgers, batches, alerts, and inspections all relate to a plot. 
 ### Decision
 1. Aggregates reference other aggregates only by identity: `FieldPlotId` and `CropCampaignId` value objects in `farming.domain.model.valueobjects`, and plain `Long` identifiers for aggregates owned by other bounded contexts (user, cooperative, plot ids).
 2. Operations that need data from another aggregate receive it from the command service, which loads it through its repository or through an ACL facade.
-3. JPA converters in `infrastructure.persistence.jpa.converters` map the identity value objects.
+3. Persistence assemblers map `FieldPlotId` and `CropCampaignId` to scalar JPA columns and reconstitute them on read.
 
 ### Consequences
 - **Positive**: Enforces aggregate boundary isolation and keeps bounded contexts independent of each other's models.
@@ -247,14 +249,14 @@ Accepted
 The Angular web application, Swagger UI, and any future client need one predictable error format with localized messages (English and Spanish).
 
 ### Decision
-1. `ProblemDetailFromApplicationErrorAssembler` in `shared.interfaces.rest.transform` builds every error response.
+1. `ProblemDetailFromApplicationErrorAssembler` in `shared.interfaces.rest.transform` maps `ApplicationError` to the standard error response. Some legacy endpoints still return status-only responses and are pending migration.
 2. Application error codes map to type URIs under `/api/v1/errors/{error-slug}` (e.g., `/api/v1/errors/not-found`, `/api/v1/errors/validation-error`).
 3. `GlobalExceptionHandler` returns `ResponseEntity<ProblemDetail>` with localized `detail` strings and an `invalidParams` array for validation errors.
 4. Assembler naming follows `[Target]From[Source]Assembler`.
 
 ### Consequences
 - **Positive**: Adherence to IETF standards, native Spring `ProblemDetail` support, localized diagnostics for the web application.
-- **Negative**: Clients must parse RFC 9457 fields (`type`, `title`, `status`, `detail`, `code`, `invalidParams`).
+- **Negative**: Clients consume RFC 9457 fields (`type`, `title`, `status`, `detail`, `instance`) and the application extensions `code` and `invalidParams` when present.
 
 ---
 
@@ -277,7 +279,7 @@ Many requests block on I/O: MySQL queries and calls to AgroMonitoring, Mercado P
 
 ---
 
-## ADR-013: Sequenced Collections in the Plot Boundary Value Object
+## ADR-013: Sequenced Collections and Stream Gatherers in the Plot Boundary Value Object
 
 ### Status
 Accepted
@@ -287,10 +289,11 @@ A plot boundary is a polygon that AgroMonitoring expects as a closed ring (first
 
 ### Decision
 1. `PlotBoundary` uses Java 21+ `SequencedCollection` operations (`getFirst()`, `getLast()`) to detect whether the ring is already closed and to close it.
-2. The value object validates the minimum number of vertices and the coordinate ranges in its constructor, so an invalid polygon never reaches AgroMonitoring.
+2. The value object stores an immutable open ring, validates the minimum number of vertices and rejects self-intersections. `GeoCoordinate` validates coordinate ranges.
+3. `Gatherers.windowSliding(2)` traverses the edges of the closed ring, including the closing edge, when calculating area.
 
 ### Consequences
-- **Positive**: O(1) access to the terminal vertices and a declarative invariant check.
+- **Positive**: Direct access to terminal vertices and explicit traversal of neighboring vertices. Building the closed ring still copies the vertices.
 - **Negative**: Requires a modern Java runtime (Java 27).
 
 ---
@@ -308,7 +311,7 @@ Subscription plans (Semilla, Cooperativa Pro, Asesor Técnico) are charged in PE
 2. Only the backend talks to Mercado Pago. The web application receives the `checkoutUrl` and redirects the browser to it.
 3. Each checkout gets a unique reference (`mp-<uuid>`) stored with a pending `Payment`.
 4. `PaymentNotificationsController` (webhook) never trusts the notification body: it extracts the payment id and the command service reads the payment back from Mercado Pago with `findPayment(...)` before changing any subscription.
-5. The payment row is locked (`PESSIMISTIC_WRITE`) while it is confirmed, so a repeated notification is idempotent. The webhook always answers `200` so Mercado Pago does not retry endlessly.
+5. The payment row is locked (`PESSIMISTIC_WRITE`) while it is confirmed, so a repeated notification is idempotent. The webhook acknowledges handled notifications with `200`.
 
 ### Consequences
 - **Positive**: Forged or repeated notifications cannot activate a subscription; the provider can be replaced without touching the domain.
@@ -325,10 +328,10 @@ Accepted
 SumaqAgro offers precision agriculture without field hardware: plot polygons, NDVI/NDWI imagery, and 5-day forecasts come from the AgroMonitoring API. The domain must not depend on its JSON format, and the API may be slow or unavailable.
 
 ### Decision
-1. Field Management defines the `PolygonMonitoringService` port in `application.internal.outboundservices.monitoring`, implemented by `AgroMonitoringPolygonService` in `farming.infrastructure.agromonitoring.rest`. It registers the polygon when a boundary is delineated (`PlotBoundaryDelineatedEventHandler`).
-2. Crop Health defines the `SatelliteImagery` and `WeatherForecasting` ports, implemented by `AgroMonitoringSatelliteImagery` and `AgroMonitoringWeatherForecast` in `crop.infrastructure.agromonitoring.rest`.
+1. Field Management defines the `PolygonMonitoringService` port in `application.internal.outboundservices.monitoring`, implemented by `AgroMonitoringPolygonService` in `farming.infrastructure.monitoring.agromonitoring`. It registers the polygon when a boundary is delineated (`PlotBoundaryDelineatedEventHandler`).
+2. Crop Health defines the `SatelliteImagery`, `SatelliteRasterImagery`, and `WeatherForecasting` ports, implemented by `AgroMonitoringSatelliteImagery`, `AgroMonitoringSatelliteRasterImagery`, and `AgroMonitoringWeatherForecast` in `crop.infrastructure.monitoring.agromonitoring`.
 3. Provider resources (`AgroMonitoringPolygonRequest`, `AgroMonitoringPolygonResponse`) stay in infrastructure; the domain only sees its own value objects.
-4. A provider failure is returned as an `ApplicationError` instead of breaking the request.
+4. Adapters keep HTTP errors and provider payloads at the infrastructure boundary. Application services translate failures into `ApplicationError` where applicable. Event handlers handle failures according to their execution flow.
 
 ### Consequences
 - **Positive**: The monitoring provider can be replaced or stubbed in tests without touching the domain.
@@ -345,8 +348,8 @@ Accepted
 The platform sends three kinds of email: password recovery (IAM), agronomist invitations (Profiles), and serious agroclimatic alerts (Crop Health). Local development and tests must run without a Brevo API key.
 
 ### Decision
-1. The shared kernel defines the `EmailSender` port in `shared.application.outboundservices.email`, implemented by `BrevoEmailSender` (JSON over HTTPS) and `DisabledEmailSender` when no key is configured. Profiles and Crop Health use it.
-2. IAM keeps its own `PasswordResetEmailSender` port, implemented by `BrevoPasswordResetEmailSender`, because the reset link and its template belong to the identity context.
+1. The shared kernel defines the `EmailSender` port in `shared.application.outboundservices.email`, implemented by `BrevoEmailSender` (JSON over HTTPS) when `notifications.email.enabled` is true. `DisabledEmailSender` is selected when that property is false or absent. Enabling Brevo requires an API key and sender email. Profiles and Crop Health use it.
+2. IAM keeps its own `PasswordResetEmailSender` port, implemented by `BrevoPasswordResetEmailSender`, because the reset link and its template belong to the identity context. The Brevo adapter is enabled by `iam.password-reset.email.enabled`.
 3. User-provided text is HTML-escaped before it is placed in an email.
 
 ### Consequences
@@ -369,7 +372,7 @@ Sending an email inside the transaction that stores an invitation or an alert wo
 3. An email failure is logged and never undoes the stored invitation or alert; the user still sees it in the application.
 
 ### Consequences
-- **Positive**: No email is sent for data that was not saved, and external failures do not break business operations.
+- **Positive**: Transactional publication defers email until commit. With fallback execution, publication outside a transaction can send immediately. Delivery failures do not roll back committed work.
 - **Negative**: An email lost after commit is not retried automatically.
 
 ---
@@ -402,7 +405,7 @@ Accepted
 Roles alone are not enough: a cooperative director may manage only their own cooperative, and an agronomist may only see the plots assigned to them.
 
 ### Decision
-1. Endpoints declare the required role with `@PreAuthorize("hasRole(...)")`.
+1. Endpoints with declarative role rules use `@PreAuthorize("hasRole(...)")`.
 2. Ownership checks live in `@Component` access classes next to the controllers (`CooperativeAccess`, `CertificationAccess`, `PlanSelectionAccess`), which use local query services to answer questions such as "does this principal manage this cooperative?".
 3. Private profile data is never exposed in public resources (e.g., the public traceability view of a certificate).
 
@@ -423,8 +426,9 @@ Using domain events as the communication channel between contexts would hide dep
 ### Decision
 1. Every domain event is handled by a handler of the same bounded context (e.g., `CropCampaignStartedEvent` in Field Management, `PestReportRecordedEvent` in Crop Health, `AgronomistInvitedEvent` in Profiles).
 2. When a handler needs data or an action from another context, it calls that context's facade through its outbound ACL service (ADR-003).
-3. Application lifecycle events (`ApplicationReadyEvent`) seed reference data: roles (`ApplicationReadyEventHandler`) and the plan catalog (`PlanCatalogReadyEventHandler`).
+3. Farming translates its local polygon-linked event into `FieldPlotPolygonLinkedIntegrationEvent`. Crop consumes that public contract asynchronously after commit.
+4. Application lifecycle events (`ApplicationReadyEvent`) seed reference data: roles (`ApplicationReadyEventHandler`) and the plan catalog (`PlanCatalogReadyEventHandler`).
 
 ### Consequences
-- **Positive**: Cross-context dependencies are always visible as facade calls; each context is understandable on its own.
-- **Negative**: There is no asynchronous integration-event bus; extracting a context into a service would require adding one.
+- **Positive**: Cross-context dependencies are visible through public facades and integration-event contracts.
+- **Negative**: Integration events use in-process Spring publication. Delivery is not durable, and extracting a context into a service would require a transport and a delivery policy.

@@ -35,6 +35,11 @@ public class PaymentRepositoryImpl implements PaymentRepository {
     }
 
     @Override
+    public boolean existsByReferenceAndUserId(String reference, long userId) {
+        return persistenceRepository.existsByReferenceAndUserId(reference, userId);
+    }
+
+    @Override
     public Optional<Payment> findByReferenceForUpdate(String reference) {
         return persistenceRepository.findByReferenceForUpdate(reference)
                 .map(PaymentPersistenceAssembler::toDomainFromPersistence);

@@ -7,10 +7,10 @@ import com.dymbia.sumaqagro.platform.farming.domain.model.commands.RegisterField
 import com.dymbia.sumaqagro.platform.farming.domain.model.valueobjects.SoilBaseline;
 import com.dymbia.sumaqagro.platform.farming.domain.model.valueobjects.SoilTexture;
 import com.dymbia.sumaqagro.platform.farming.domain.repositories.FieldPlotRepository;
-import com.dymbia.sumaqagro.platform.profiles.interfaces.acl.ProfilesContextFacade;
+import com.dymbia.sumaqagro.platform.farming.application.internal.outboundservices.acl.ExternalProfilesService;
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
-import com.dymbia.sumaqagro.platform.subscriptions.interfaces.acl.SubscriptionsContextFacade;
+import com.dymbia.sumaqagro.platform.farming.application.internal.outboundservices.acl.ExternalSubscriptionsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.TransactionStatus;
@@ -34,7 +34,7 @@ class FieldPlotCommandServiceImplTest {
     private final FieldPlotRepository fieldPlotRepository = mock(FieldPlotRepository.class);
     private final TransactionTemplate transaction = mock(TransactionTemplate.class);
     private final FieldPlotCommandServiceImpl service = new FieldPlotCommandServiceImpl(fieldPlotRepository,
-            mock(SubscriptionsContextFacade.class), mock(ProfilesContextFacade.class), transaction);
+            mock(ExternalSubscriptionsService.class), mock(ExternalProfilesService.class), transaction);
 
     @BeforeEach
     void runTransactionCallbacks() {

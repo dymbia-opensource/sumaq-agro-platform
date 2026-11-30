@@ -774,7 +774,7 @@ package "com.dymbia.sumaqagro.platform.farming" {
     }
   }
 
-  package "infrastructure.agromonitoring.rest" {
+  package "infrastructure.monitoring.agromonitoring" {
     class AgroMonitoringPolygonService <<adapter>> {
       -restClient: RestClient
       -apiKey: String
@@ -783,7 +783,7 @@ package "com.dymbia.sumaqagro.platform.farming" {
     }
   }
 
-  package "infrastructure.agromonitoring.rest.resources" {
+  package "infrastructure.monitoring.agromonitoring.resources" {
     class AgroMonitoringPolygonRequest <<adapter>> {
       +name: String
       +geoJson: GeoJsonFeature

@@ -4,10 +4,12 @@ import com.dymbia.sumaqagro.platform.iam.infrastructure.authorization.sfs.model.
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
 import com.dymbia.sumaqagro.platform.subscriptions.application.commandservices.SubscriptionCommandService;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ConfirmPaymentCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ReconcileCheckoutCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.StartPaymentCheckoutCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest.resources.ConfirmPaymentResource;
 import com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest.resources.PaymentCheckoutResource;
 import com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest.resources.PaymentResource;
+import com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest.resources.ReconcileCheckoutResource;
 import com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest.resources.StartPaymentCheckoutResource;
 import com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest.transform.PaymentResourceFromEntityAssembler;
 import io.swagger.v3.oas.annotations.Operation;
@@ -72,6 +74,18 @@ public class PaymentCheckoutsController {
                 checkout -> new PaymentCheckoutResource(checkout.reference(), checkout.amount(), checkout.currency(),
                         checkout.checkoutUrl(), checkout.sandboxCheckoutUrl()),
                 HttpStatus.CREATED);
+    }
+
+    @Operation(summary = "Reconcile a checkout against Mercado Pago")
+    @PostMapping(value = "/payment-reconciliations", consumes = APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> reconcilePayment(@AuthenticationPrincipal UserDetailsImpl principal,
+                                               @Valid @RequestBody ReconcileCheckoutResource resource) {
+        if (principal == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        var command = new ReconcileCheckoutCommand(resource.reference(), principal.getId());
+        return ResponseEntityAssembler.toResponseEntityFromResult(subscriptionCommandService.handle(command),
+                PaymentResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.OK);
     }
 
     @Operation(summary = "Confirm a Mercado Pago payment",

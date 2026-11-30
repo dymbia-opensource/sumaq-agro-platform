@@ -1,5 +1,6 @@
 package com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.dymbia.sumaqagro.platform.iam.infrastructure.authorization.sfs.model.UserDetailsImpl;
@@ -31,7 +32,7 @@ public class CheckoutController {
     /** Confirms checkout for the authenticated account. */
     @Operation(summary = "Pay a plan with the demo checkout",
             description = "Only exists when subscriptions.demo-payments.enabled is true. simulatedOutcome chooses a completed or rejected payment.")
-    @PostMapping("/checkout")
+    @PostMapping("/simulated-payments")
     public ResponseEntity<?> checkout(
             @AuthenticationPrincipal UserDetailsImpl principal,
             @Valid @RequestBody CheckoutResource resource
@@ -51,4 +52,10 @@ public class CheckoutController {
         );
     }
 
+    @Hidden
+    @PostMapping("/checkout")
+    public ResponseEntity<?> legacyCheckout(@AuthenticationPrincipal UserDetailsImpl principal,
+                                            @Valid @RequestBody CheckoutResource resource) {
+        return checkout(principal, resource);
+    }
 }

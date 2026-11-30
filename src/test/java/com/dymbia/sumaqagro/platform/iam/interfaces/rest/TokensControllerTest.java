@@ -8,7 +8,7 @@ import com.dymbia.sumaqagro.platform.iam.domain.model.valueobjects.EmailAddress;
 import com.dymbia.sumaqagro.platform.iam.domain.model.valueobjects.Roles;
 import com.dymbia.sumaqagro.platform.iam.interfaces.rest.resources.AuthenticatedUserResource;
 import com.dymbia.sumaqagro.platform.iam.interfaces.rest.resources.SignInResource;
-import com.dymbia.sumaqagro.platform.profiles.interfaces.acl.ProfilesContextFacade;
+import com.dymbia.sumaqagro.platform.iam.application.internal.outboundservices.acl.ExternalProfilesService;
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 import org.apache.commons.lang3.tuple.ImmutablePair;
@@ -38,13 +38,13 @@ class TokensControllerTest {
     private UserCommandService userCommandService;
 
     @Mock
-    private ProfilesContextFacade profilesContextFacade;
+    private ExternalProfilesService externalProfilesService;
 
     private TokensController tokensController;
 
     @BeforeEach
     void setUp() {
-        tokensController = new TokensController(userCommandService, profilesContextFacade);
+        tokensController = new TokensController(userCommandService, externalProfilesService);
     }
 
     @Test
@@ -53,7 +53,7 @@ class TokensControllerTest {
                 Set.of(new Role(1L, Roles.ROLE_FARMER)));
         when(userCommandService.handle(any(SignInCommand.class)))
                 .thenReturn(Result.success(new ImmutablePair<>(user, "jwt.token.value")));
-        when(profilesContextFacade.fetchFullNameByUserId(1L)).thenReturn(Optional.of("Ana Quispe"));
+        when(externalProfilesService.fetchFullNameByUserId(1L)).thenReturn(Optional.of("Ana Quispe"));
 
         ResponseEntity<?> response = tokensController.generateToken(new SignInResource("ana@example.com", "password123"));
 

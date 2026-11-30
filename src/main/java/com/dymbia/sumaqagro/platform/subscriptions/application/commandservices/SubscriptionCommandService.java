@@ -4,6 +4,7 @@ import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.CancelSubscriptionCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ConfirmPaymentCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ReconcileCheckoutCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.PaymentCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.StartPaymentCheckoutCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.aggregates.Subscription;
@@ -40,6 +41,8 @@ public interface SubscriptionCommandService {
      * @since 1.1
      */
     Result<Payment, ApplicationError> handle(ConfirmPaymentCommand command);
+
+    Result<Payment, ApplicationError> handle(ReconcileCheckoutCommand command);
 
     /**
      * Checkout created for a pending payment.

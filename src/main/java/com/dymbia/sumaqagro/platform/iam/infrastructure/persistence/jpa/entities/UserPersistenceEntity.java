@@ -9,6 +9,9 @@ import lombok.Setter;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * JPA entity that stores a user account and its roles.
+ */
 @Entity
 @Table(name = "users")
 @Getter

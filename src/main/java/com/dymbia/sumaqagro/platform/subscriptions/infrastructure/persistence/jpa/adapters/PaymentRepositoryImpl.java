@@ -9,6 +9,9 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * JPA adapter that implements {@code PaymentRepository}.
+ */
 @Repository
 public class PaymentRepositoryImpl implements PaymentRepository {
 
@@ -29,6 +32,11 @@ public class PaymentRepositoryImpl implements PaymentRepository {
                 .stream()
                 .map(PaymentPersistenceAssembler::toDomainFromPersistence)
                 .toList();
+    }
+
+    @Override
+    public boolean existsByReferenceAndUserId(String reference, long userId) {
+        return persistenceRepository.existsByReferenceAndUserId(reference, userId);
     }
 
     @Override

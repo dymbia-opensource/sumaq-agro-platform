@@ -7,6 +7,9 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Spring Data JPA repository for harvest batch persistence entities.
+ */
 @Repository
 public interface HarvestBatchPersistenceRepository extends JpaRepository<HarvestBatchPersistenceEntity, Long> {
 

@@ -7,6 +7,9 @@ import com.dymbia.sumaqagro.platform.certification.interfaces.rest.resources.Iss
 import java.time.Instant;
 import java.util.Objects;
 
+/**
+ * Assembler that converts an issue certificate resource into an {@code IssueQualityCertificateCommand}.
+ */
 public final class IssueQualityCertificateCommandFromResourceAssembler {
 
     private IssueQualityCertificateCommandFromResourceAssembler() {

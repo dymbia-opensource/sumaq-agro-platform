@@ -1,5 +1,5 @@
 package com.dymbia.sumaqagro.platform.subscriptions.application.commandservices;
-import com.dymbia.sumaqagro.platform.subscriptions.domain.commands.SeedPlansCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.SeedPlansCommand;
 
 /**
  * Service for handling commands related to subscription catalog plans.

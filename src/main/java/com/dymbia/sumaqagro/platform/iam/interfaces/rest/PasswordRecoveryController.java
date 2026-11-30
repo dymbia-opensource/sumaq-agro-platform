@@ -1,16 +1,18 @@
 package com.dymbia.sumaqagro.platform.iam.interfaces.rest;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.dymbia.sumaqagro.platform.iam.application.commandservices.PasswordRecoveryCommandService;
 import com.dymbia.sumaqagro.platform.iam.domain.model.commands.RequestPasswordResetCommand;
 import com.dymbia.sumaqagro.platform.iam.domain.model.commands.ResetPasswordCommand;
 import com.dymbia.sumaqagro.platform.iam.domain.model.valueobjects.EmailAddress;
 import com.dymbia.sumaqagro.platform.iam.interfaces.rest.resources.RequestPasswordResetResource;
 import com.dymbia.sumaqagro.platform.iam.interfaces.rest.resources.ResetPasswordResource;
-import com.dymbia.sumaqagro.platform.shared.application.result.Result;
-import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ProblemDetailFromApplicationErrorAssembler;
+import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Exposes password recovery for accounts that cannot sign in. */
 @RestController
+@Tag(name = "Password Recovery", description = "Password recovery for accounts that cannot sign in")
 @RequestMapping("/api/v1/authentication/password-recovery")
 public class PasswordRecoveryController {
 
@@ -32,7 +35,9 @@ public class PasswordRecoveryController {
     }
 
     /** Accepts a recovery request without disclosing account existence. */
-    @PostMapping("/request")
+    @Operation(summary = "Request a password reset",
+            description = "Emails a reset link when the account exists. It always answers the same, so it does not reveal which emails have an account.")
+    @PostMapping("/requests")
     public ResponseEntity<Void> requestReset(
             @Valid @RequestBody RequestPasswordResetResource resource
     ) {
@@ -48,7 +53,9 @@ public class PasswordRecoveryController {
     }
 
     /** Updates the password when the supplied token is still usable. */
-    @PostMapping("/reset")
+    @Operation(summary = "Reset the password",
+            description = "Sets a new password with the token of the reset email, while the token is still valid.")
+    @PostMapping("/resets")
     public ResponseEntity<?> resetPassword(
             @Valid @RequestBody ResetPasswordResource resource
     ) {
@@ -56,10 +63,10 @@ public class PasswordRecoveryController {
                 new ResetPasswordCommand(resource.token(), resource.newPassword())
         );
 
-        return switch (result) {
-            case Result.Success(var ignored) -> ResponseEntity.noContent().build();
-            case Result.Failure(var error) ->
-                    ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(error);
-        };
+        return ResponseEntityAssembler.toResponseEntityFromResult(
+                result,
+                _ -> null,
+                HttpStatus.NO_CONTENT
+        );
     }
 }

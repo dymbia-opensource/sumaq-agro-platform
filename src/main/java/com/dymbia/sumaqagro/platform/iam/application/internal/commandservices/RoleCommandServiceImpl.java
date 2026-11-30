@@ -8,6 +8,12 @@ import com.dymbia.sumaqagro.platform.iam.domain.repositories.RoleRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+/**
+ * Implementation of {@link com.dymbia.sumaqagro.platform.iam.application.commandservices.RoleCommandService}.
+ * <p>
+ * It seeds the roles of the platform when they do not exist yet.
+ * </p>
+ */
 @Service
 public class RoleCommandServiceImpl implements RoleCommandService {
 

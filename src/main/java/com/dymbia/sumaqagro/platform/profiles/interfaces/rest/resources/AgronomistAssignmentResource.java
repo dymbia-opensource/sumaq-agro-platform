@@ -5,6 +5,19 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
 
+/**
+ * Agronomist assignment of a plot, with its history.
+ *
+ * @param id               the identifier
+ * @param cooperativeId    the cooperative identifier
+ * @param agronomistUserId the user identifier of the agronomist
+ * @param plotId           the field plot identifier
+ * @param producerUserId   the user identifier of the producer
+ * @param assignedAt       when the agronomist was assigned
+ * @param active           whether it is active
+ * @param status           the current status
+ * @param history          the previous agronomists of the plot
+ */
 @Schema(name = "AgronomistAssignmentResponse", description = "Agronomist assigned to a plot")
 public record AgronomistAssignmentResource(
         @Schema(description = "Assignment unique identifier", example = "1")

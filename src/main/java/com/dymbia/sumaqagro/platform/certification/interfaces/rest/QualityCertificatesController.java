@@ -5,7 +5,7 @@ import com.dymbia.sumaqagro.platform.certification.application.queryservices.Har
 import com.dymbia.sumaqagro.platform.certification.domain.model.commands.RevokeQualityCertificateCommand;
 import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetHarvestBatchByIdQuery;
 import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetQualityCertificateByNumberQuery;
-import com.dymbia.sumaqagro.platform.certification.infrastructure.documents.PdfQrGeneratorAssembler;
+import com.dymbia.sumaqagro.platform.certification.application.internal.outboundservices.documents.CertificateDocumentRenderer;
 import com.dymbia.sumaqagro.platform.certification.interfaces.rest.resources.IssueQualityCertificateResource;
 import com.dymbia.sumaqagro.platform.certification.interfaces.rest.transform.IssueQualityCertificateCommandFromResourceAssembler;
 import com.dymbia.sumaqagro.platform.certification.interfaces.rest.transform.QualityCertificateResourceFromEntityAssembler;
@@ -44,15 +44,18 @@ public class QualityCertificatesController {
     private final CertificationAccess access;
     private final QualityCertificateCommandService qualityCertificateCommandService;
     private final HarvestCertificationQueryService harvestCertificationQueryService;
+    private final CertificateDocumentRenderer documentRenderer;
     private final String publicBaseUrl;
 
     public QualityCertificatesController(
             QualityCertificateCommandService qualityCertificateCommandService,
             HarvestCertificationQueryService harvestCertificationQueryService,
             CertificationAccess access,
+            CertificateDocumentRenderer documentRenderer,
             @Value("${sumaqagro.certification.public-base-url}") String publicBaseUrl) {
         this.qualityCertificateCommandService = qualityCertificateCommandService;
         this.harvestCertificationQueryService = harvestCertificationQueryService;
+        this.documentRenderer = documentRenderer;
         this.publicBaseUrl = publicBaseUrl;
         this.access = access;
     }
@@ -83,7 +86,7 @@ public class QualityCertificatesController {
                             "The batch needs an assigned quality score before it can be certified."));
         }
         var issuedAt = Instant.now();
-        var document = PdfQrGeneratorAssembler.generate(
+        var document = documentRenderer.generate(
                 batch.get(),
                 resource.certificateNumber(),
                 resource.issuedByUserId(),

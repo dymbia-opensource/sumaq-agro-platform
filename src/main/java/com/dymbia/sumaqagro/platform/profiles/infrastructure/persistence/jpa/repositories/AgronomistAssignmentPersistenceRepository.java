@@ -7,6 +7,9 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Spring Data JPA repository for agronomist assignment persistence entities.
+ */
 @Repository
 public interface AgronomistAssignmentPersistenceRepository
         extends JpaRepository<AgronomistAssignmentPersistenceEntity, Long> {

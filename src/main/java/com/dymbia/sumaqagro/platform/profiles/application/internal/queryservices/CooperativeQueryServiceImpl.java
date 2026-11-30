@@ -10,6 +10,9 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Implementation of {@code CooperativeQueryService}.
+ */
 @Service
 public class CooperativeQueryServiceImpl implements CooperativeQueryService {
 

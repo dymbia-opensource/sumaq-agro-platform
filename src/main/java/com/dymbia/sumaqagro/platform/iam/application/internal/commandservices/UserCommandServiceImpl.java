@@ -6,9 +6,10 @@ import com.dymbia.sumaqagro.platform.iam.application.internal.outboundservices.t
 import com.dymbia.sumaqagro.platform.iam.domain.model.aggregates.User;
 import com.dymbia.sumaqagro.platform.iam.domain.model.commands.SignInCommand;
 import com.dymbia.sumaqagro.platform.iam.domain.model.commands.SignUpCommand;
+import com.dymbia.sumaqagro.platform.iam.domain.model.valueobjects.Roles;
 import com.dymbia.sumaqagro.platform.iam.domain.repositories.RoleRepository;
 import com.dymbia.sumaqagro.platform.iam.domain.repositories.UserRepository;
-import com.dymbia.sumaqagro.platform.profiles.interfaces.acl.ProfilesContextFacade;
+import com.dymbia.sumaqagro.platform.iam.application.internal.outboundservices.acl.ExternalProfilesService;
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 import org.apache.commons.lang3.tuple.ImmutablePair;
@@ -27,7 +28,7 @@ public class UserCommandServiceImpl implements UserCommandService {
     private static final int MIN_PASSWORD_LENGTH = 8;
     private static final int MAX_BCRYPT_PASSWORD_BYTES = 72;
     private static final ApplicationError INVALID_CREDENTIALS = new ApplicationError("INVALID_CREDENTIALS", "Invalid email or password");
-    private final ProfilesContextFacade profilesContextFacade;
+    private final ExternalProfilesService externalProfilesService;
 
     private final UserRepository userRepository;
     private final HashingService hashingService;
@@ -39,13 +40,13 @@ public class UserCommandServiceImpl implements UserCommandService {
             HashingService hashingService,
             TokenService tokenService,
             RoleRepository roleRepository,
-            ProfilesContextFacade profilesContextFacade
+            ExternalProfilesService externalProfilesService
     ) {
         this.userRepository = userRepository;
         this.hashingService = hashingService;
         this.tokenService = tokenService;
         this.roleRepository = roleRepository;
-        this.profilesContextFacade = profilesContextFacade;
+        this.externalProfilesService = externalProfilesService;
     }
 
     /**
@@ -127,11 +128,15 @@ public class UserCommandServiceImpl implements UserCommandService {
         var user = new User(command.email(), passwordHash, role.get());
 
         var savedUser = userRepository.save(user);
-        profilesContextFacade.createProfile(
+        externalProfilesService.createProfile(
                 savedUser.getId(),
                 command.firstName(),
                 command.lastName()
         );
+        // An invited agronomist joins the technical team of the cooperatives that invited his email
+        if (command.requestedRole() == Roles.ROLE_AGRONOMIST) {
+            externalProfilesService.acceptAgronomistInvitations(savedUser.getId(), savedUser.getEmail().value());
+        }
 
         return Result.success(savedUser);
     }

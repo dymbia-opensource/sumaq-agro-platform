@@ -115,6 +115,19 @@ After setting the required environment variables, start the backend from the rep
 | Swagger UI | <http://localhost:8080/swagger-ui/index.html> |
 | OpenAPI JSON | <http://localhost:8080/v3/api-docs> |
 
+## Run the production container
+
+The Dockerfile builds the application with Maven 3.10.0 and Temurin JDK 27, then runs the Spring Boot JAR on Temurin JRE 27. The container defaults to the production profile and port 8080.
+
+```bash
+docker build -t sumaq-agro-platform:1.2.0 .
+docker run --rm -p 8080:8080 --env-file /path/to/production.env sumaq-agro-platform:1.2.0
+```
+
+Set the MySQL host reachable from the container and provide DATABASE_URL, DATABASE_PORT, DATABASE_NAME, DATABASE_USER, DATABASE_PASSWORD, JWT_SECRET, and AGROMONITORING_API_KEY at runtime. Set FRONTEND_ORIGIN, API_PUBLIC_URL, and CERTIFICATION_PUBLIC_BASE_URL to the deployed URLs. For email, set the Brevo credentials and the public frontend URLs for password recovery and agronomist invitations. For Checkout Pro, set the Mercado Pago access token and public HTTPS return and notification URLs.
+
+For AWS, load the production configuration into the service running the container and point its traffic to container port 8080. Keep secrets out of the image.
+
 ## Scripts and Commands
 
 | Task | macOS or Linux | Windows PowerShell |
@@ -156,7 +169,12 @@ Registration accepts one role per account: `ROLE_FARMER`, `ROLE_COOPERATIVE_DIRE
 
 ## Documentation
 
-- [Project documentation directory](docs/)
+Refer to the `docs/` folder and project root for detailed specifications:
+- [Architecture Decision Records (ADRs)](docs/adrs.md)
+- [User Stories & API Technical Stories](docs/user-stories.md)
+- [Class Diagrams (PlantUML, one per bounded context)](docs/class-diagrams/)
+- [Software Architecture (Structurizr DSL)](docs/software-architecture.dsl)
+- [Study Guide](docs/study-guide.md) and its [specification](docs/study-guide-spec.md)
 - [Contributing guide](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 

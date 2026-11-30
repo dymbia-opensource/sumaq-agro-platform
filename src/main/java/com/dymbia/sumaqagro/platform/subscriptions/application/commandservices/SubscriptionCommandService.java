@@ -2,10 +2,11 @@ package com.dymbia.sumaqagro.platform.subscriptions.application.commandservices;
 
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
-import com.dymbia.sumaqagro.platform.subscriptions.domain.commands.CancelSubscriptionCommand;
-import com.dymbia.sumaqagro.platform.subscriptions.domain.commands.ConfirmPaymentCommand;
-import com.dymbia.sumaqagro.platform.subscriptions.domain.commands.PaymentCommand;
-import com.dymbia.sumaqagro.platform.subscriptions.domain.commands.StartPaymentCheckoutCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.CancelSubscriptionCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ConfirmPaymentCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ReconcileCheckoutCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.PaymentCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.StartPaymentCheckoutCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.aggregates.Subscription;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.entities.Payment;
 
@@ -40,6 +41,8 @@ public interface SubscriptionCommandService {
      * @since 1.1
      */
     Result<Payment, ApplicationError> handle(ConfirmPaymentCommand command);
+
+    Result<Payment, ApplicationError> handle(ReconcileCheckoutCommand command);
 
     /**
      * Checkout created for a pending payment.

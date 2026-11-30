@@ -1,5 +1,6 @@
 package com.dymbia.sumaqagro.platform.certification.infrastructure.documents;
 
+import com.dymbia.sumaqagro.platform.certification.application.internal.outboundservices.documents.CertificateDocumentRenderer;
 import com.dymbia.sumaqagro.platform.certification.domain.model.aggregates.HarvestBatch;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.WriterException;
@@ -12,6 +13,7 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.springframework.stereotype.Component;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -28,14 +30,13 @@ import java.util.Objects;
 /**
  * Builds the quality certificate PDF, its public QR code and the SHA-256 hash that seals the content.
  */
-public final class PdfQrGeneratorAssembler {
+@Component
+public final class PdfQrGeneratorAssembler implements CertificateDocumentRenderer {
 
-    public static final String PUBLIC_VERIFICATION_PATH = "/api/v1/public/traceability";
+    /** Page of the web application that the QR code opens to show the verification to a visitor. */
+    public static final String PUBLIC_VERIFICATION_PAGE_PATH = "/verify";
 
     private static final int QR_SIZE = 280;
-
-    private PdfQrGeneratorAssembler() {
-    }
 
     /**
      * Generates the certificate document for a graded harvest batch.
@@ -44,10 +45,11 @@ public final class PdfQrGeneratorAssembler {
      * @param certificateNumber public certificate number
      * @param issuedByUserId    user who issues the certificate
      * @param issuedAt          issuance time
-     * @param publicBaseUrl     public site origin, without a trailing path
+     * @param publicBaseUrl     origin of the web application, without a trailing path
      * @return the PDF bytes, the QR PNG bytes and the SHA-256 hash
      */
-    public static GeneratedCertificate generate(HarvestBatch batch, String certificateNumber, Long issuedByUserId,
+    @Override
+    public GeneratedCertificate generate(HarvestBatch batch, String certificateNumber, Long issuedByUserId,
                                                 Instant issuedAt, String publicBaseUrl) {
         Objects.requireNonNull(batch, "Harvest batch is required");
         if (certificateNumber == null || certificateNumber.isBlank()) {
@@ -73,7 +75,8 @@ public final class PdfQrGeneratorAssembler {
     }
 
     /** Renders a saved certificate using its original verification hash. */
-    public static byte[] renderIssued(HarvestBatch batch, String certificateNumber, Long issuedByUserId,
+    @Override
+    public byte[] renderIssued(HarvestBatch batch, String certificateNumber, Long issuedByUserId,
                                       Instant issuedAt, String hash, String publicBaseUrl) {
         var qr = qrPng(verificationUrl(publicBaseUrl, certificateNumber, hash));
         return pdf(batch, certificateNumber, issuedByUserId, issuedAt, hash, qr);
@@ -101,9 +104,10 @@ public final class PdfQrGeneratorAssembler {
         }
     }
 
+    // The QR opens the verification page of the web application, which calls the public endpoint
     private static String verificationUrl(String publicBaseUrl, String certificateNumber, String hash) {
         String base = publicBaseUrl.endsWith("/") ? publicBaseUrl.substring(0, publicBaseUrl.length() - 1) : publicBaseUrl;
-        return base + PUBLIC_VERIFICATION_PATH
+        return base + PUBLIC_VERIFICATION_PAGE_PATH
                 + "?number=" + URLEncoder.encode(certificateNumber, StandardCharsets.UTF_8)
                 + "&hash=" + hash;
     }
@@ -162,15 +166,5 @@ public final class PdfQrGeneratorAssembler {
         content.newLineAtOffset(x, y);
         content.showText(text);
         content.endText();
-    }
-
-    /**
-     * PDF, QR image and SHA-256 hash of one issued certificate.
-     *
-     * @param pdf            certificate PDF
-     * @param qrPng          QR code PNG that encodes the public verification URL
-     * @param sha256Hash     hash that seals the certificate content
-     */
-    public record GeneratedCertificate(byte[] pdf, byte[] qrPng, String sha256Hash) {
     }
 }

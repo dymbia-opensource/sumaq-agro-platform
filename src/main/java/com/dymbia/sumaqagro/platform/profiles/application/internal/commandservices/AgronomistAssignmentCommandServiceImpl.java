@@ -10,7 +10,7 @@ import com.dymbia.sumaqagro.platform.profiles.domain.repositories.AgronomistAssi
 import com.dymbia.sumaqagro.platform.profiles.domain.repositories.CooperativeRepository;
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
-import com.dymbia.sumaqagro.platform.subscriptions.interfaces.acl.SubscriptionsContextFacade;
+import com.dymbia.sumaqagro.platform.profiles.application.internal.outboundservices.acl.ExternalSubscriptionsService;
 
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.stereotype.Service;
@@ -18,6 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
+/**
+ * Implementation of {@code AgronomistAssignmentCommandService}.
+ * <p>
+ * It assigns and reassigns the agronomist in charge of a plot of a cooperative member.
+ * </p>
+ */
 @Service
 public class AgronomistAssignmentCommandServiceImpl implements AgronomistAssignmentCommandService {
 
@@ -25,13 +31,13 @@ public class AgronomistAssignmentCommandServiceImpl implements AgronomistAssignm
     private final CooperativeRepository cooperativeRepository;
     private final ExternalFarmingService externalFarmingService;
     private final ExternalIamService externalIamService;
-    private final SubscriptionsContextFacade subscriptions;
+    private final ExternalSubscriptionsService subscriptions;
 
     public AgronomistAssignmentCommandServiceImpl(AgronomistAssignmentRepository agronomistAssignmentRepository,
                                                   CooperativeRepository cooperativeRepository,
                                                   ExternalFarmingService externalFarmingService,
                                                   ExternalIamService externalIamService,
-                                                  SubscriptionsContextFacade subscriptions) {
+                                                  ExternalSubscriptionsService subscriptions) {
         this.agronomistAssignmentRepository = agronomistAssignmentRepository;
         this.cooperativeRepository = cooperativeRepository;
         this.externalFarmingService = externalFarmingService;
@@ -61,6 +67,9 @@ public class AgronomistAssignmentCommandServiceImpl implements AgronomistAssignm
             if (!externalIamService.isAgronomist(command.agronomistUserId())) {
                 return Result.failure(ApplicationError.validationError(
                         "agronomistUserId", "The user is not registered as an agronomist"));
+            }
+            if (!cooperativeOptional.get().hasAgronomistInTeam(command.agronomistUserId())) {
+                return Result.failure(notInTeam());
             }
             if (agronomistAssignmentRepository.existsActiveByPlotId(command.plotId())) {
                 return Result.failure(ApplicationError.conflict(
@@ -94,6 +103,12 @@ public class AgronomistAssignmentCommandServiceImpl implements AgronomistAssignm
                         "agronomistUserId", "The user is not registered as an agronomist"));
             }
             var current = assignmentOptional.get();
+            var inTeam = cooperativeRepository.findById(current.getCooperativeId())
+                    .map(cooperative -> cooperative.hasAgronomistInTeam(command.agronomistUserId()))
+                    .orElse(false);
+            if (!inTeam) {
+                return Result.failure(notInTeam());
+            }
             if (!command.agronomistUserId().equals(current.getAgronomistUserId())) {
                 var quotaError = checkAdvisorQuota(command.agronomistUserId());
                 if (quotaError.isPresent()) {
@@ -107,6 +122,12 @@ public class AgronomistAssignmentCommandServiceImpl implements AgronomistAssignm
         } catch (Exception e) {
             return Result.failure(ApplicationError.unexpected("Reassign agronomist", e.getMessage()));
         }
+    }
+
+    private static ApplicationError notInTeam() {
+        return ApplicationError.businessRuleViolation(
+                "agronomist-not-in-team",
+                "The agronomist is not part of the technical team of the cooperative");
     }
 
     private Optional<ApplicationError> checkAdvisorQuota(Long agronomistUserId) {

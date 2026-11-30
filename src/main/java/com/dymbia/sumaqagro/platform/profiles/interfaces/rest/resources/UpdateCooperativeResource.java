@@ -6,6 +6,17 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+/**
+ * Request to update the institutional data of a cooperative.
+ *
+ * @param ruc                 the tax identification number (11 digits)
+ * @param businessName        the legal business name
+ * @param region              the region
+ * @param institutionalEmail  the institutional email
+ * @param legalRepresentative the legal representative or manager
+ * @param headquartersAddress the headquarters address
+ * @param switchboardPhone    the switchboard phone number
+ */
 @Schema(
         name = "UpdateCooperativeRequest",
         description = "Request payload for updating the institutional data of a cooperative. All fields are required.",

@@ -2,7 +2,6 @@ package com.dymbia.sumaqagro.platform.certification.interfaces.rest;
 
 import com.dymbia.sumaqagro.platform.certification.application.queryservices.HarvestCertificationQueryService;
 import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetQualityCertificateByPublicHashQuery;
-import com.dymbia.sumaqagro.platform.certification.infrastructure.documents.PdfQrGeneratorAssembler;
 import com.dymbia.sumaqagro.platform.certification.interfaces.rest.transform.PublicTraceabilityResourceFromEntityAssembler;
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ProblemDetailFromApplicationErrorAssembler;
@@ -21,7 +20,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
  * The QR code opens this endpoint with the certificate number and its hash.
  */
 @RestController
-@RequestMapping(value = PdfQrGeneratorAssembler.PUBLIC_VERIFICATION_PATH, produces = APPLICATION_JSON_VALUE)
+@RequestMapping(value = "/api/v1/public/traceability", produces = APPLICATION_JSON_VALUE)
 @Tag(name = "Public Traceability", description = "Public verification of a quality certificate")
 public class PublicTraceabilityController {
 

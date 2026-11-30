@@ -10,6 +10,7 @@ import com.dymbia.sumaqagro.platform.crop.interfaces.rest.transform.ImportSatell
 import com.dymbia.sumaqagro.platform.crop.interfaces.rest.transform.RequestSatelliteObservationImportCommandFromResourceAssembler;
 import com.dymbia.sumaqagro.platform.crop.interfaces.rest.transform.SatelliteObservationResourceFromEntityAssembler;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
@@ -62,7 +63,8 @@ public class SatelliteObservationsController {
      * @return a response entity containing the imported satellite observation resource
      */
     @PostMapping(value = "/imports", consumes = APPLICATION_JSON_VALUE)
-    @Operation(summary = "Import the latest satellite observation in a date range",
+    @Operation(summary = "Import a satellite observation",
+            description = "DATE_RANGE requires start and end. LATEST searches the configured archive and takes no dates.",
             security = @SecurityRequirement(name = "sumaqAgroBearer"))
     public ResponseEntity<?> importSatelliteObservation(
             @Valid @RequestBody ImportSatelliteObservationResource resource,
@@ -72,6 +74,17 @@ public class SatelliteObservationsController {
     ) {
         if (authenticatedUserId == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        if (resource.mode() == ImportSatelliteObservationResource.SearchMode.LATEST) {
+            if (resource.start() != null || resource.end() != null) {
+                throw new IllegalArgumentException("LATEST import does not accept start or end");
+            }
+            return importLatestSatelliteObservation(
+                    new RequestSatelliteObservationImportResource(resource.plotId()), authenticatedUserId);
+        }
+        if (resource.start() == null || resource.end() == null) {
+            throw new IllegalArgumentException("DATE_RANGE import requires start and end");
         }
 
         var command = ImportSatelliteObservationCommandFromResourceAssembler.toCommandFromResource(resource, authenticatedUserId);
@@ -91,6 +104,7 @@ public class SatelliteObservationsController {
      * @param authenticatedUserId the authenticated owner of the plot
      * @return the persisted observation or an application error
      */
+    @Hidden
     @PostMapping(value = "/imports/latest", consumes = APPLICATION_JSON_VALUE)
     @Operation(summary = "Import the latest available satellite observation",
             description = "Searches backwards to the configured archive start and waits for completion. "

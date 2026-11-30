@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-30
+
 ### Added
+- **Payments**: Reconciles a Checkout Pro payment by its external reference and activates the subscription after verifying ownership, amount, and currency.
+- **Crop Health**: Searches the satellite archive for the latest usable capture, exposes NDVI and NDWI imagery, and imports observations after a monitoring polygon is linked.
+- **REST API**: Adds canonical expense registration, satellite import modes, and simulated payment routes. Existing expense, latest import, and demo checkout routes remain available for compatibility.
 - **Profiles**: A member is linked to his producer account by **email** (`email` in `POST /api/v1/cooperatives/{id}/members`) instead of the numeric user id, and a member registered without an account is linked later with `PUT /api/v1/cooperatives/{id}/members/{memberId}/account`. Only producer accounts can be linked.
 - **Profiles**: Optional **DNI** in the profile (`dni` in `PATCH /api/v1/profiles/{id}`; an empty value removes it), only shown to the owner of the profile.
 - **Profiles**: `GET /api/v1/cooperatives/{id}/member-candidates?email=` returns the names, DNI and phone of the producer account that uses an email, so the director only adds the community when he registers the member.
@@ -15,9 +20,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Profiles**: An agronomist who signs up with an invited email joins the technical team of the cooperative (the invitation is accepted), and an agronomist who already has an account joins at once and is emailed a link to sign in.
 
 ### Changed
+- **Architecture**: Aligns DDD, ACL, CQRS, and infrastructure packages with Learning Center. Certification renders documents through an outbound port.
+- **Password recovery**: The request and reset POST paths now end in /requests and /resets. Clients using /request and /reset in 1.1.0 must update.
+- **Container**: Defaults to the production Spring profile and exposes port 8080.
 - **REST API documentation**: Every endpoint is grouped and described in Swagger (`@Tag` and `@Operation` on the plans, subscriptions, demo checkout, password recovery and certification workspace controllers).
 - **Profiles**: `userId` of `POST /api/v1/cooperatives/{id}/members` is deprecated in favor of `email`; it must belong to a producer account.
 - **Profiles**: The same email cannot be invited twice to a cooperative, and the invitation link also carries the invited email.
+
+### Fixed
+- **Certification**: Certificate QR codes open the configured frontend verification page.
+- **Startup**: Names ACL beans by context to avoid collisions.
 
 ### Security
 - **Profiles**: `GET /api/v1/profiles` no longer lists every profile: without `userId` it returns the caller's own profile, and the phone, email and DNI are only shown to the owner (other users see the name).
@@ -99,6 +111,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Shared**: `IllegalArgumentException` thrown by commands and value objects is answered as `400 Bad Request` instead of `500`.
 
-[Unreleased]: https://github.com/dymbia-opensource/sumaq-agro-platform/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/dymbia-opensource/sumaq-agro-platform/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/dymbia-opensource/sumaq-agro-platform/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/dymbia-opensource/sumaq-agro-platform/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/dymbia-opensource/sumaq-agro-platform/releases/tag/v1.0.0

@@ -1,9 +1,9 @@
-package com.dymbia.sumaqagro.platform.farming.infrastructure.agromonitoring.rest;
+package com.dymbia.sumaqagro.platform.farming.infrastructure.monitoring.agromonitoring;
 
 import com.dymbia.sumaqagro.platform.farming.application.internal.outboundservices.monitoring.PolygonMonitoringService;
 import com.dymbia.sumaqagro.platform.farming.domain.model.valueobjects.PlotBoundary;
-import com.dymbia.sumaqagro.platform.farming.infrastructure.agromonitoring.rest.resources.AgroMonitoringPolygonRequest;
-import com.dymbia.sumaqagro.platform.farming.infrastructure.agromonitoring.rest.resources.AgroMonitoringPolygonResponse;
+import com.dymbia.sumaqagro.platform.farming.infrastructure.monitoring.agromonitoring.resources.AgroMonitoringPolygonRequest;
+import com.dymbia.sumaqagro.platform.farming.infrastructure.monitoring.agromonitoring.resources.AgroMonitoringPolygonResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;

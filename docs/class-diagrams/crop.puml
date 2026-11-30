@@ -937,7 +937,7 @@ package "com.dymbia.sumaqagro.platform.crop" {
     }
   }
 
-  package "infrastructure.agromonitoring.rest" {
+  package "infrastructure.monitoring.agromonitoring" {
     class AgroMonitoringSatelliteImagery <<adapter>> {
       -baseUri: URI
       -apiKey: String

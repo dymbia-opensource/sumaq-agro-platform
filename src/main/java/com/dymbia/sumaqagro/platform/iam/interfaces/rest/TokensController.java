@@ -5,7 +5,7 @@ import com.dymbia.sumaqagro.platform.iam.interfaces.rest.resources.Authenticated
 import com.dymbia.sumaqagro.platform.iam.interfaces.rest.resources.SignInResource;
 import com.dymbia.sumaqagro.platform.iam.interfaces.rest.transform.AuthenticatedUserResourceFromEntityAssembler;
 import com.dymbia.sumaqagro.platform.iam.interfaces.rest.transform.SignInCommandFromResourceAssembler;
-import com.dymbia.sumaqagro.platform.profiles.interfaces.acl.ProfilesContextFacade;
+import com.dymbia.sumaqagro.platform.iam.application.internal.outboundservices.acl.ExternalProfilesService;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -31,11 +31,11 @@ public class TokensController {
 
     private final UserCommandService userCommandService;
 
-    private final ProfilesContextFacade profilesContextFacade;
+    private final ExternalProfilesService externalProfilesService;
 
-    public TokensController(UserCommandService userCommandService, ProfilesContextFacade profilesContextFacade) {
+    public TokensController(UserCommandService userCommandService, ExternalProfilesService externalProfilesService) {
         this.userCommandService = userCommandService;
-        this.profilesContextFacade = profilesContextFacade;
+        this.externalProfilesService = externalProfilesService;
     }
 
     /**
@@ -61,7 +61,7 @@ public class TokensController {
                 result,
                 auth -> AuthenticatedUserResourceFromEntityAssembler.toResourceFromEntity(
                         auth.getLeft(), auth.getRight(),
-                        profilesContextFacade.fetchFullNameByUserId(auth.getLeft().getId()).orElse(null)
+                        externalProfilesService.fetchFullNameByUserId(auth.getLeft().getId()).orElse(null)
                 ),
                 HttpStatus.OK
         );

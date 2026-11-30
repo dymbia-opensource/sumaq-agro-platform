@@ -15,7 +15,7 @@ import com.dymbia.sumaqagro.platform.profiles.domain.model.valueobjects.EmailAdd
 import com.dymbia.sumaqagro.platform.profiles.domain.repositories.CooperativeRepository;
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
-import com.dymbia.sumaqagro.platform.subscriptions.interfaces.acl.SubscriptionsContextFacade;
+import com.dymbia.sumaqagro.platform.profiles.application.internal.outboundservices.acl.ExternalSubscriptionsService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,12 +26,12 @@ import java.util.Optional;
 public class CooperativeCommandServiceImpl implements CooperativeCommandService {
 
     private final CooperativeRepository cooperativeRepository;
-    private final SubscriptionsContextFacade subscriptions;
+    private final ExternalSubscriptionsService subscriptions;
     private final ExternalIamService externalIamService;
 
     public CooperativeCommandServiceImpl(
             CooperativeRepository cooperativeRepository,
-            SubscriptionsContextFacade subscriptions,
+            ExternalSubscriptionsService subscriptions,
             ExternalIamService externalIamService
     ) {
         this.cooperativeRepository = cooperativeRepository;

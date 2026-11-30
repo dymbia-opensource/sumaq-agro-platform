@@ -12,8 +12,8 @@ import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
-import com.dymbia.sumaqagro.platform.subscriptions.interfaces.acl.SubscriptionsContextFacade;
-import com.dymbia.sumaqagro.platform.profiles.interfaces.acl.ProfilesContextFacade;
+import com.dymbia.sumaqagro.platform.farming.application.internal.outboundservices.acl.ExternalSubscriptionsService;
+import com.dymbia.sumaqagro.platform.farming.application.internal.outboundservices.acl.ExternalProfilesService;
 
 import java.util.function.Consumer;
 
@@ -32,14 +32,14 @@ public class FieldPlotCommandServiceImpl implements FieldPlotCommandService {
     private static final String QUOTA_REACHED_REASON = "field.plot.error.quota.reached";
 
     private final FieldPlotRepository fieldPlotRepository;
-    private final SubscriptionsContextFacade subscriptions;
-    private final ProfilesContextFacade profiles;
+    private final ExternalSubscriptionsService subscriptions;
+    private final ExternalProfilesService profiles;
     private final TransactionTemplate transaction;
 
     public FieldPlotCommandServiceImpl(
             FieldPlotRepository fieldPlotRepository,
-            SubscriptionsContextFacade subscriptions,
-            ProfilesContextFacade profiles,
+            ExternalSubscriptionsService subscriptions,
+            ExternalProfilesService profiles,
             TransactionTemplate transaction
     ) {
         this.fieldPlotRepository = fieldPlotRepository;

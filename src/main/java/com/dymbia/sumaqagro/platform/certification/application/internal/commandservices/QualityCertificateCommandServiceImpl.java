@@ -6,7 +6,7 @@ import com.dymbia.sumaqagro.platform.certification.domain.model.commands.IssueQu
 import com.dymbia.sumaqagro.platform.certification.domain.model.commands.RevokeQualityCertificateCommand;
 import com.dymbia.sumaqagro.platform.certification.domain.repositories.HarvestBatchRepository;
 import com.dymbia.sumaqagro.platform.certification.domain.repositories.QualityCertificateRepository;
-import com.dymbia.sumaqagro.platform.certification.infrastructure.documents.PdfQrGeneratorAssembler;
+import com.dymbia.sumaqagro.platform.certification.application.internal.outboundservices.documents.CertificateDocumentRenderer;
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,14 +27,17 @@ public class QualityCertificateCommandServiceImpl implements QualityCertificateC
 
     private final QualityCertificateRepository qualityCertificateRepository;
     private final HarvestBatchRepository harvestBatchRepository;
+    private final CertificateDocumentRenderer documentRenderer;
     private final String publicBaseUrl;
 
     public QualityCertificateCommandServiceImpl(
             QualityCertificateRepository qualityCertificateRepository,
             HarvestBatchRepository harvestBatchRepository,
+            CertificateDocumentRenderer documentRenderer,
             @Value("${sumaqagro.certification.public-base-url}") String publicBaseUrl) {
         this.qualityCertificateRepository = qualityCertificateRepository;
         this.harvestBatchRepository = harvestBatchRepository;
+        this.documentRenderer = documentRenderer;
         this.publicBaseUrl = publicBaseUrl;
     }
 
@@ -58,7 +61,7 @@ public class QualityCertificateCommandServiceImpl implements QualityCertificateC
             return Result.failure(ApplicationError.conflict("QualityCertificate", DUPLICATE_CERTIFICATE));
         }
         try {
-            var document = PdfQrGeneratorAssembler.generate(
+            var document = documentRenderer.generate(
                     batch.get(),
                     command.certificateNumber(),
                     command.issuedByUserId(),

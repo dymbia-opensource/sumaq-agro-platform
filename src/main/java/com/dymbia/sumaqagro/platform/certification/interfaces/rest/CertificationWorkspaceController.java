@@ -10,7 +10,7 @@ import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetAllHa
 import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetHarvestBatchByIdQuery;
 import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetQualityCertificateByHarvestBatchIdQuery;
 import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetQualityCertificateByIdQuery;
-import com.dymbia.sumaqagro.platform.certification.infrastructure.documents.PdfQrGeneratorAssembler;
+import com.dymbia.sumaqagro.platform.certification.application.internal.outboundservices.documents.CertificateDocumentRenderer;
 import com.dymbia.sumaqagro.platform.certification.interfaces.rest.resources.HarvestBatchResource;
 import com.dymbia.sumaqagro.platform.certification.interfaces.rest.resources.QualityCertificateResource;
 import com.dymbia.sumaqagro.platform.certification.interfaces.rest.transform.HarvestBatchResourceFromEntityAssembler;
@@ -40,14 +40,17 @@ import java.util.List;
 public class CertificationWorkspaceController {
     private final HarvestCertificationQueryService queries;
     private final CertificationAccess access;
+    private final CertificateDocumentRenderer documentRenderer;
     private final String publicBaseUrl;
 
     public CertificationWorkspaceController(
             HarvestCertificationQueryService queries,
             CertificationAccess access,
+            CertificateDocumentRenderer documentRenderer,
             @Value("${sumaqagro.certification.public-base-url}") String publicBaseUrl) {
         this.queries = queries;
         this.access = access;
+        this.documentRenderer = documentRenderer;
         this.publicBaseUrl = publicBaseUrl;
     }
 
@@ -93,7 +96,7 @@ public class CertificationWorkspaceController {
         if (certificate.getStatus() != CertificateStatus.ACTIVE) return ResponseEntity.status(409).build();
 
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).body(
-                PdfQrGeneratorAssembler.renderIssued(batch, certificate.getCertificateNumber(),
+                documentRenderer.renderIssued(batch, certificate.getCertificateNumber(),
                         certificate.getIssuedByUserId(), certificate.getIssuedAt(),
                         certificate.getCertificateHash(), publicBaseUrl));
     }

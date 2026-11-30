@@ -10,7 +10,7 @@ import com.dymbia.sumaqagro.platform.profiles.domain.repositories.AgronomistAssi
 import com.dymbia.sumaqagro.platform.profiles.domain.repositories.CooperativeRepository;
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
-import com.dymbia.sumaqagro.platform.subscriptions.interfaces.acl.SubscriptionsContextFacade;
+import com.dymbia.sumaqagro.platform.profiles.application.internal.outboundservices.acl.ExternalSubscriptionsService;
 
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.stereotype.Service;
@@ -31,13 +31,13 @@ public class AgronomistAssignmentCommandServiceImpl implements AgronomistAssignm
     private final CooperativeRepository cooperativeRepository;
     private final ExternalFarmingService externalFarmingService;
     private final ExternalIamService externalIamService;
-    private final SubscriptionsContextFacade subscriptions;
+    private final ExternalSubscriptionsService subscriptions;
 
     public AgronomistAssignmentCommandServiceImpl(AgronomistAssignmentRepository agronomistAssignmentRepository,
                                                   CooperativeRepository cooperativeRepository,
                                                   ExternalFarmingService externalFarmingService,
                                                   ExternalIamService externalIamService,
-                                                  SubscriptionsContextFacade subscriptions) {
+                                                  ExternalSubscriptionsService subscriptions) {
         this.agronomistAssignmentRepository = agronomistAssignmentRepository;
         this.cooperativeRepository = cooperativeRepository;
         this.externalFarmingService = externalFarmingService;

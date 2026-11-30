@@ -7,6 +7,7 @@ import com.dymbia.sumaqagro.platform.subscriptions.application.internal.outbound
 import com.dymbia.sumaqagro.platform.subscriptions.application.internal.outboundservices.payments.PaymentGateway.ProviderPayment;
 import com.dymbia.sumaqagro.platform.subscriptions.application.internal.outboundservices.payments.PaymentGateway.ProviderPaymentStatus;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ConfirmPaymentCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ReconcileCheckoutCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.StartPaymentCheckoutCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.aggregates.Subscription;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.entities.Payment;
@@ -123,6 +124,40 @@ class SubscriptionCommandServiceImplTest {
         assertEquals("999", payment.providerPaymentId());
         verify(subscriptionRepository).save(any());
         verify(paymentRepository).update(payment);
+    }
+
+    @Test
+    void checkoutReconciliationActivatesAnApprovedPayment() {
+        when(paymentRepository.existsByReferenceAndUserId(REFERENCE, USER_ID)).thenReturn(true);
+        when(paymentRepository.findByReferenceForUpdate(REFERENCE)).thenReturn(Optional.of(pendingPayment()));
+        when(paymentGateway.findApprovedPaymentByReference(REFERENCE)).thenReturn(Optional.of(
+                new ProviderPayment("999", REFERENCE, ProviderPaymentStatus.APPROVED, SEED_MONTHLY, "PEN")));
+
+        var payment = paymentOf(service.handle(new ReconcileCheckoutCommand(REFERENCE, USER_ID)));
+
+        assertEquals(PaymentStatus.COMPLETED, payment.status());
+        assertEquals(77L, payment.subscriptionId());
+        verify(paymentRepository).update(payment);
+    }
+
+    @Test
+    void checkoutReconciliationLeavesAnUnapprovedCheckoutPending() {
+        when(paymentRepository.existsByReferenceAndUserId(REFERENCE, USER_ID)).thenReturn(true);
+        when(paymentRepository.findByReferenceForUpdate(REFERENCE)).thenReturn(Optional.of(pendingPayment()));
+        when(paymentGateway.findApprovedPaymentByReference(REFERENCE)).thenReturn(Optional.empty());
+
+        var payment = paymentOf(service.handle(new ReconcileCheckoutCommand(REFERENCE, USER_ID)));
+
+        assertEquals(PaymentStatus.PENDING, payment.status());
+        verify(paymentRepository, never()).update(any());
+    }
+
+    @Test
+    void checkoutReconciliationDoesNotQueryTheProviderForAnotherUsersCheckout() {
+        var result = service.handle(new ReconcileCheckoutCommand(REFERENCE, 42L));
+
+        assertEquals("PAYMENT_NOT_FOUND", errorOf(result).code());
+        verify(paymentGateway, never()).findApprovedPaymentByReference(any());
     }
 
     @Test

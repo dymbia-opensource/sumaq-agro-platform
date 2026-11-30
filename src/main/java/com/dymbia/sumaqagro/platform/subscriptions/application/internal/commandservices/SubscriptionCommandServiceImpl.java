@@ -7,6 +7,7 @@ import com.dymbia.sumaqagro.platform.subscriptions.application.internal.outbound
 import com.dymbia.sumaqagro.platform.subscriptions.application.internal.outboundservices.payments.PaymentGateway.ProviderPayment;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.CancelSubscriptionCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ConfirmPaymentCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ReconcileCheckoutCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.PaymentCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.StartPaymentCheckoutCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.aggregates.Subscription;
@@ -21,6 +22,7 @@ import com.dymbia.sumaqagro.platform.subscriptions.domain.repositories.Subscript
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -171,6 +173,31 @@ public class SubscriptionCommandServiceImpl implements SubscriptionCommandServic
             }
             case APPROVED -> approve(payment, provider);
         };
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Result<Payment, ApplicationError> handle(ReconcileCheckoutCommand command) {
+        if (!paymentRepository.existsByReferenceAndUserId(command.reference(), command.userId())) {
+            return Result.failure(ApplicationError.notFound("payment", command.reference()));
+        }
+
+        Optional<ProviderPayment> approved;
+        try {
+            approved = paymentGateway.findApprovedPaymentByReference(command.reference());
+        } catch (PaymentGateway.Unavailable exception) {
+            return Result.failure(ApplicationError.unexpected("reconcile-payment", exception.getMessage()));
+        }
+        var latest = paymentRepository.findByReferenceForUpdate(command.reference())
+                .filter(current -> current.userId() == command.userId());
+        if (latest.isEmpty()) {
+            return Result.failure(ApplicationError.notFound("payment", command.reference()));
+        }
+        var payment = latest.get();
+        if (!payment.isPending() || approved.isEmpty()) {
+            return Result.success(payment);
+        }
+        return approve(payment, approved.get());
     }
 
     // An approved payment is only applied when Mercado Pago charged exactly the price we asked for

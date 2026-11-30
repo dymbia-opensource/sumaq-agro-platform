@@ -33,6 +33,8 @@ public interface PaymentGateway {
      */
     Optional<ProviderPayment> findPayment(String providerPaymentId);
 
+    Optional<ProviderPayment> findApprovedPaymentByReference(String reference);
+
     /**
      * What the producer pays.
      *

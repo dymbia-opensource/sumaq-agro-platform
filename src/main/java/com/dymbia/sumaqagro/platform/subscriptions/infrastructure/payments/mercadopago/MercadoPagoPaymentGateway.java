@@ -137,6 +137,37 @@ public class MercadoPagoPaymentGateway implements PaymentGateway {
         };
     }
 
+    @Override
+    public Optional<ProviderPayment> findApprovedPaymentByReference(String reference) {
+        ensureConfigured();
+        try {
+            var search = client.get()
+                    .uri(uri -> uri.path("/v1/payments/search")
+                            .queryParam("external_reference", reference)
+                            .queryParam("status", "approved")
+                            .queryParam("sort", "date_created")
+                            .queryParam("criteria", "desc")
+                            .build())
+                    .header("Authorization", "Bearer " + accessToken)
+                    .retrieve()
+                    .body(PaymentSearch.class);
+            if (search == null || search.results() == null) {
+                throw new Unavailable("Mercado Pago returned an invalid payment search");
+            }
+            return search.results().stream()
+                    .filter(payment -> payment.id() != null && reference.equals(payment.externalReference())
+                            && toStatus(payment.status()) == ProviderPaymentStatus.APPROVED)
+                    .map(payment -> new ProviderPayment(payment.id().toString(), payment.externalReference(),
+                            ProviderPaymentStatus.APPROVED, payment.transactionAmount(), payment.currencyId()))
+                    .findFirst();
+        } catch (RestClientException exception) {
+            throw new Unavailable("Mercado Pago payment search failed");
+        }
+    }
+
+    private record PaymentSearch(List<MercadoPagoPayment> results) {
+    }
+
     private void ensureConfigured() {
         if (accessToken == null || accessToken.isBlank()) {
             throw new Unavailable("Mercado Pago is not configured: set MERCADOPAGO_ACCESS_TOKEN");

@@ -1,7 +1,7 @@
 package com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest;
 
-import com.dymbia.sumaqagro.platform.iam.infrastructure.authorization.sfs.model.UserDetailsImpl;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.valueobjects.PlanCode;
+import org.springframework.security.core.userdetails.UserDetails;
 
 /**
  * Each plan belongs to one role: Semilla to farmers, Cooperativa Pro to directors and
@@ -12,7 +12,7 @@ final class PlanSelectionAccess {
     private PlanSelectionAccess() {
     }
 
-    static boolean canSelectPlan(UserDetailsImpl principal, PlanCode planCode) {
+    static boolean canSelectPlan(UserDetails principal, PlanCode planCode) {
         if (principal == null) {
             return false;
         }

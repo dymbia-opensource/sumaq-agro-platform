@@ -3,7 +3,6 @@ package com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import com.dymbia.sumaqagro.platform.iam.infrastructure.authorization.sfs.model.UserDetailsImpl;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
 import com.dymbia.sumaqagro.platform.subscriptions.application.commandservices.SubscriptionCommandService;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.PaymentCommand;
@@ -15,6 +14,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 /** Exposes checkout for environments configured to accept university payments. */
@@ -34,7 +34,8 @@ public class CheckoutController {
             description = "Only exists when subscriptions.demo-payments.enabled is true. simulatedOutcome chooses a completed or rejected payment.")
     @PostMapping("/simulated-payments")
     public ResponseEntity<?> checkout(
-            @AuthenticationPrincipal UserDetailsImpl principal,
+            @AuthenticationPrincipal(expression = "#this instanceof T(org.springframework.security.core.userdetails.UserDetails) ? id : null") Long userId,
+            @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody CheckoutResource resource
     ) {
         if (!PlanSelectionAccess.canSelectPlan(principal, resource.planCode())) {
@@ -44,7 +45,7 @@ public class CheckoutController {
         var outcome = resource.simulatedOutcome() == null
                 ? PaymentStatus.COMPLETED : resource.simulatedOutcome();
         var command = new PaymentCommand(
-                principal.getId(), resource.planCode(), resource.billingCycle(), outcome);
+                userId, resource.planCode(), resource.billingCycle(), outcome);
         return ResponseEntityAssembler.toResponseEntityFromResult(
                 subscriptionCommandService.handle(command),
                 PaymentResourceFromEntityAssembler::toResourceFromEntity,
@@ -54,8 +55,9 @@ public class CheckoutController {
 
     @Hidden
     @PostMapping("/checkout")
-    public ResponseEntity<?> legacyCheckout(@AuthenticationPrincipal UserDetailsImpl principal,
+    public ResponseEntity<?> legacyCheckout(@AuthenticationPrincipal(expression = "#this instanceof T(org.springframework.security.core.userdetails.UserDetails) ? id : null") Long userId,
+                                            @AuthenticationPrincipal UserDetails principal,
                                             @Valid @RequestBody CheckoutResource resource) {
-        return checkout(principal, resource);
+        return checkout(userId, principal, resource);
     }
 }

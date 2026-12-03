@@ -1,6 +1,5 @@
 package com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest;
 
-import com.dymbia.sumaqagro.platform.iam.infrastructure.authorization.sfs.model.UserDetailsImpl;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
 import com.dymbia.sumaqagro.platform.subscriptions.application.commandservices.SubscriptionCommandService;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ConfirmPaymentCommand;
@@ -22,6 +21,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -61,15 +61,16 @@ public class PaymentCheckoutsController {
             @ApiResponse(responseCode = "500", description = "Mercado Pago is not configured or not available")
     })
     @PostMapping(value = "/checkout-sessions", consumes = APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> startPaymentCheckout(@AuthenticationPrincipal UserDetailsImpl principal,
+    public ResponseEntity<?> startPaymentCheckout(@AuthenticationPrincipal(expression = "#this instanceof T(org.springframework.security.core.userdetails.UserDetails) ? id : null") Long userId,
+                                                  @AuthenticationPrincipal UserDetails principal,
                                                   @Valid @RequestBody StartPaymentCheckoutResource resource) {
-        if (principal == null) {
+        if (userId == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         if (!PlanSelectionAccess.canSelectPlan(principal, resource.planCode())) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-        var command = new StartPaymentCheckoutCommand(principal.getId(), resource.planCode(), resource.billingCycle());
+        var command = new StartPaymentCheckoutCommand(userId, resource.planCode(), resource.billingCycle());
         return ResponseEntityAssembler.toResponseEntityFromResult(subscriptionCommandService.handle(command),
                 checkout -> new PaymentCheckoutResource(checkout.reference(), checkout.amount(), checkout.currency(),
                         checkout.checkoutUrl(), checkout.sandboxCheckoutUrl()),
@@ -78,12 +79,12 @@ public class PaymentCheckoutsController {
 
     @Operation(summary = "Reconcile a checkout against Mercado Pago")
     @PostMapping(value = "/payment-reconciliations", consumes = APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> reconcilePayment(@AuthenticationPrincipal UserDetailsImpl principal,
+    public ResponseEntity<?> reconcilePayment(@AuthenticationPrincipal(expression = "#this instanceof T(org.springframework.security.core.userdetails.UserDetails) ? id : null") Long userId,
                                                @Valid @RequestBody ReconcileCheckoutResource resource) {
-        if (principal == null) {
+        if (userId == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        var command = new ReconcileCheckoutCommand(resource.reference(), principal.getId());
+        var command = new ReconcileCheckoutCommand(resource.reference(), userId);
         return ResponseEntityAssembler.toResponseEntityFromResult(subscriptionCommandService.handle(command),
                 PaymentResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.OK);
     }
@@ -99,12 +100,12 @@ public class PaymentCheckoutsController {
             @ApiResponse(responseCode = "409", description = "The charged amount does not match the plan")
     })
     @PostMapping(value = "/payment-confirmations", consumes = APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> confirmPayment(@AuthenticationPrincipal UserDetailsImpl principal,
+    public ResponseEntity<?> confirmPayment(@AuthenticationPrincipal(expression = "#this instanceof T(org.springframework.security.core.userdetails.UserDetails) ? id : null") Long userId,
                                             @Valid @RequestBody ConfirmPaymentResource resource) {
-        if (principal == null) {
+        if (userId == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        var command = new ConfirmPaymentCommand(resource.paymentId(), principal.getId());
+        var command = new ConfirmPaymentCommand(resource.paymentId(), userId);
         return ResponseEntityAssembler.toResponseEntityFromResult(subscriptionCommandService.handle(command),
                 PaymentResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.OK);
     }

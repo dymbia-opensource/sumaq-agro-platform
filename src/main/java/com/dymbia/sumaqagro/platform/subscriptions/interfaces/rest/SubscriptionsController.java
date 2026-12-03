@@ -2,7 +2,6 @@ package com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import com.dymbia.sumaqagro.platform.iam.infrastructure.authorization.sfs.model.UserDetailsImpl;
 import com.dymbia.sumaqagro.platform.subscriptions.application.queryservices.SubscriptionQueryService;
 import com.dymbia.sumaqagro.platform.subscriptions.application.commandservices.SubscriptionCommandService;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.CancelSubscriptionCommand;
@@ -47,8 +46,8 @@ public class SubscriptionsController {
     @Operation(summary = "Cancel the renewal of my subscription",
             description = "The access is kept until the end of the paid period.")
     @PostMapping("/me/cancellation")
-    public ResponseEntity<?> cancelMySubscription(@AuthenticationPrincipal UserDetailsImpl principal) {
-        var result = subscriptionCommandService.handle(new CancelSubscriptionCommand(principal.getId()));
+    public ResponseEntity<?> cancelMySubscription(@AuthenticationPrincipal(expression = "#this instanceof T(org.springframework.security.core.userdetails.UserDetails) ? id : null") Long userId) {
+        var result = subscriptionCommandService.handle(new CancelSubscriptionCommand(userId));
         return ResponseEntityAssembler.toResponseEntityFromResult(
                 result,
                 SubscriptionResourceFromEntityAssembler::toResourceFromEntity,
@@ -63,9 +62,9 @@ public class SubscriptionsController {
             description = "Returns the subscription of the authenticated account, or 204 when it has none yet.")
     @GetMapping("/me")
     public ResponseEntity<SubscriptionResource> getMySubscription(
-            @AuthenticationPrincipal UserDetailsImpl principal
+            @AuthenticationPrincipal(expression = "#this instanceof T(org.springframework.security.core.userdetails.UserDetails) ? id : null") Long userId
     ) {
-        return subscriptionQueryService.handle(new GetSubscriptionByUserIdQuery(principal.getId()))
+        return subscriptionQueryService.handle(new GetSubscriptionByUserIdQuery(userId))
                 .map(SubscriptionResourceFromEntityAssembler::toResourceFromEntity)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
@@ -75,8 +74,8 @@ public class SubscriptionsController {
     @Operation(summary = "Get my payments",
             description = "Payment history of the authenticated account, newest first.")
     @GetMapping("/me/payments")
-    public List<PaymentResource> getMyPayments(@AuthenticationPrincipal UserDetailsImpl principal) {
-        return subscriptionQueryService.handle(new GetPaymentsByUserIdQuery(principal.getId()))
+    public List<PaymentResource> getMyPayments(@AuthenticationPrincipal(expression = "#this instanceof T(org.springframework.security.core.userdetails.UserDetails) ? id : null") Long userId) {
+        return subscriptionQueryService.handle(new GetPaymentsByUserIdQuery(userId))
                 .stream()
                 .map(PaymentResourceFromEntityAssembler::toResourceFromEntity)
                 .toList();

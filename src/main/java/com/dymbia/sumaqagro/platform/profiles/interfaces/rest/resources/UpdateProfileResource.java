@@ -46,6 +46,10 @@ public record UpdateProfileResource(
 
         @Pattern(regexp = "\\d{8}|", message = "{validation.dni}")
         @Schema(description = "DNI (optional, 8 digits; an empty value removes it)", example = "45678912")
-        String dni
+        String dni,
+
+        @Size(max = 100)
+        @Schema(description = "Residential sector or community; omitted keeps it, blank removes it", maxLength = 100)
+        String sector
 ) {
 }

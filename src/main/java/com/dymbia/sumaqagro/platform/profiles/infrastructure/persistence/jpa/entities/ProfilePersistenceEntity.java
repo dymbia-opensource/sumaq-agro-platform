@@ -33,6 +33,9 @@ public class ProfilePersistenceEntity extends AuditableAbstractPersistenceEntity
     @Column(length = 8)
     private String dni;
 
+    @Column(length = 100)
+    private String sector;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "preferred_language", nullable = false, length = 2)
     private PreferredLanguage preferredLanguage;
@@ -79,6 +82,10 @@ public class ProfilePersistenceEntity extends AuditableAbstractPersistenceEntity
     public void setDni(String dni) {
         this.dni = dni;
     }
+
+    public String getSector() { return sector; }
+
+    public void setSector(String sector) { this.sector = sector; }
 
     public PreferredLanguage getPreferredLanguage() {
         return preferredLanguage;

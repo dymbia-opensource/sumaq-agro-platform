@@ -37,6 +37,9 @@ public class Profile extends AbstractDomainAggregateRoot<Profile> {
     private Dni dni;
 
     @Getter
+    private String sector;
+
+    @Getter
     private String photoUrl;
 
     @Getter
@@ -96,7 +99,7 @@ public class Profile extends AbstractDomainAggregateRoot<Profile> {
                                        String photoUrl,
                                        PreferredLanguage preferredLanguage,
                                        Dni dni) {
-        return new Profile(id, userId, name, phoneNumber, photoUrl, preferredLanguage, dni);
+        return reconstitute(id, userId, name, phoneNumber, photoUrl, preferredLanguage, dni, null);
     }
 
     /**
@@ -143,7 +146,23 @@ public class Profile extends AbstractDomainAggregateRoot<Profile> {
         if (command.dni() != null) {
             this.dni = command.dni().isBlank() ? null : new Dni(command.dni());
         }
+        if (command.sector() != null) this.sector = normalizeSector(command.sector());
         registerDomainEvent(new ProfileUpdatedEvent(this.id, this.userId));
+    }
+
+    /** Restores the optional residential sector without changing existing profile constructors. */
+    public static Profile reconstitute(Long id, Long userId, PersonName name, PhoneNumber phoneNumber,
+                                       String photoUrl, PreferredLanguage preferredLanguage, Dni dni, String sector) {
+        var profile = new Profile(id, userId, name, phoneNumber, photoUrl, preferredLanguage, dni);
+        profile.sector = normalizeSector(sector);
+        return profile;
+    }
+
+    private static String normalizeSector(String sector) {
+        if (sector == null || sector.isBlank()) return null;
+        var value = sector.trim();
+        if (value.length() > 100) throw new IllegalArgumentException("Sector must not exceed 100 characters");
+        return value;
     }
 
     public String getFullName() {

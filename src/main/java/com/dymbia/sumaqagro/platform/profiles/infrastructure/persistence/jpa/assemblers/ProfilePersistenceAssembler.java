@@ -26,7 +26,8 @@ public final class ProfilePersistenceAssembler {
                 entity.getPhoneNumber() != null ? new PhoneNumber(entity.getPhoneNumber()) : null,
                 entity.getPhotoUrl(),
                 entity.getPreferredLanguage(),
-                entity.getDni() != null ? new Dni(entity.getDni()) : null);
+                entity.getDni() != null ? new Dni(entity.getDni()) : null,
+                entity.getSector());
     }
 
     public static ProfilePersistenceEntity toPersistenceFromDomain(Profile profile) {
@@ -40,6 +41,7 @@ public final class ProfilePersistenceAssembler {
         entity.setPhotoUrl(profile.getPhotoUrl());
         entity.setPreferredLanguage(profile.getPreferredLanguage());
         entity.setDni(profile.getDni());
+        entity.setSector(profile.getSector());
         return entity;
     }
 

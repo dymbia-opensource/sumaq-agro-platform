@@ -34,5 +34,5 @@ public interface CooperativeCommandService {
      * @param command the agronomist account
      * @return how many cooperatives the agronomist joined
      */
-    int handle(AcceptAgronomistInvitationsCommand command);
+    Result<Integer, ApplicationError> handle(AcceptAgronomistInvitationsCommand command);
 }

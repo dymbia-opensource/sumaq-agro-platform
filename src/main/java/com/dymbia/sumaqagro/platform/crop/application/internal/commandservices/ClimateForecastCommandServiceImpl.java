@@ -16,7 +16,6 @@ import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -60,19 +59,11 @@ public class ClimateForecastCommandServiceImpl implements ClimateForecastCommand
     private final WeatherForecasting weatherForecasting;
     private final Clock clock;
 
-    @Autowired
     public ClimateForecastCommandServiceImpl(ClimateForecastRepository forecastRepository,
                                              AgroclimaticAlertCommandService alertCommandService,
                                              ExternalFarmingService externalFarmingService,
-                                             WeatherForecasting weatherForecasting) {
-        this(forecastRepository, alertCommandService, externalFarmingService, weatherForecasting,
-                Clock.systemUTC());
-    }
-
-    ClimateForecastCommandServiceImpl(ClimateForecastRepository forecastRepository,
-                                      AgroclimaticAlertCommandService alertCommandService,
-                                      ExternalFarmingService externalFarmingService,
-                                      WeatherForecasting weatherForecasting, Clock clock) {
+                                             WeatherForecasting weatherForecasting,
+                                             Clock clock) {
         this.forecastRepository = forecastRepository;
         this.alertCommandService = alertCommandService;
         this.externalFarmingService = externalFarmingService;

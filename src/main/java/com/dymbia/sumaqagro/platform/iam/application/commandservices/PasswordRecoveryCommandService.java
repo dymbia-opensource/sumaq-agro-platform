@@ -8,7 +8,7 @@ import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 /** Exposes the IAM password recovery use cases. */
 public interface PasswordRecoveryCommandService {
     /** Requests delivery of a recovery link. */
-    void handle(RequestPasswordResetCommand command);
+    Result<Boolean, ApplicationError> handle(RequestPasswordResetCommand command);
 
     /** Restores account access using a valid, unused recovery token. */
     Result<Long, ApplicationError> handle(ResetPasswordCommand command);

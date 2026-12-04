@@ -52,7 +52,9 @@ public class AgronomistAssignmentCommandServiceImpl implements AgronomistAssignm
     public Result<AgronomistAssignment, ApplicationError> handle(AssignAgronomistToPlotCommand command) {
         try {
             var cooperativeOptional = cooperativeRepository.findById(command.cooperativeId());
-            if (cooperativeOptional.isEmpty()) {
+            // A director only assigns agronomists in his own cooperative
+            if (cooperativeOptional.isEmpty()
+                    || !cooperativeOptional.get().getManagerUserId().equals(command.directorUserId())) {
                 return Result.failure(ApplicationError.notFound("Cooperative", command.cooperativeId().toString()));
             }
             var producerUserId = externalFarmingService.fetchProducerUserIdByPlotId(command.plotId());
@@ -94,7 +96,12 @@ public class AgronomistAssignmentCommandServiceImpl implements AgronomistAssignm
     public Result<AgronomistAssignment, ApplicationError> handle(ReassignAgronomistToPlotCommand command) {
         try {
             var assignmentOptional = agronomistAssignmentRepository.findById(command.assignmentId());
-            if (assignmentOptional.isEmpty()) {
+            var managesAssignment = assignmentOptional
+                    .flatMap(assignment -> cooperativeRepository.findById(assignment.getCooperativeId()))
+                    .map(cooperative -> cooperative.getManagerUserId().equals(command.directorUserId()))
+                    .orElse(false);
+            // A director only reassigns the plots of his own cooperative
+            if (!managesAssignment) {
                 return Result.failure(ApplicationError.notFound(
                         "AgronomistAssignment", command.assignmentId().toString()));
             }

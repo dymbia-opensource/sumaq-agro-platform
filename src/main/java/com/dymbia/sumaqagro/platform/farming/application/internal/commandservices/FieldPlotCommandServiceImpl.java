@@ -13,6 +13,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import com.dymbia.sumaqagro.platform.farming.application.internal.outboundservices.acl.ExternalSubscriptionsService;
+import com.dymbia.sumaqagro.platform.farming.application.internal.outboundservices.acl.ExternalIamService;
 import com.dymbia.sumaqagro.platform.farming.application.internal.outboundservices.acl.ExternalProfilesService;
 
 import java.util.function.Consumer;
@@ -34,17 +35,20 @@ public class FieldPlotCommandServiceImpl implements FieldPlotCommandService {
     private final FieldPlotRepository fieldPlotRepository;
     private final ExternalSubscriptionsService subscriptions;
     private final ExternalProfilesService profiles;
+    private final ExternalIamService externalIamService;
     private final TransactionTemplate transaction;
 
     public FieldPlotCommandServiceImpl(
             FieldPlotRepository fieldPlotRepository,
             ExternalSubscriptionsService subscriptions,
             ExternalProfilesService profiles,
+            ExternalIamService externalIamService,
             TransactionTemplate transaction
     ) {
         this.fieldPlotRepository = fieldPlotRepository;
         this.subscriptions = subscriptions;
         this.profiles = profiles;
+        this.externalIamService = externalIamService;
         this.transaction = transaction;
     }
 
@@ -57,6 +61,13 @@ public class FieldPlotCommandServiceImpl implements FieldPlotCommandService {
      */
     @Override
     public Result<Long, ApplicationError> handle(RegisterFieldPlotCommand command) {
+        // A producer registers his own plots; a director registers them for the members of his cooperative
+        var requiredRole = command.cooperativeId() == null ? "ROLE_FARMER" : "ROLE_COOPERATIVE_DIRECTOR";
+        if (!command.ownerUserId().equals(command.requesterUserId())
+                || !externalIamService.hasRole(command.requesterUserId(), requiredRole)) {
+            return Result.failure(ApplicationError.accessDenied(
+                    FIELD_PLOT, "The role or the owner of the plot does not match the authenticated user"));
+        }
         try {
             return transaction.execute(status -> registerWithinTransaction(command));
         } catch (DataIntegrityViolationException exception) {

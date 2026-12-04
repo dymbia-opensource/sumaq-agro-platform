@@ -7,6 +7,7 @@ package com.dymbia.sumaqagro.platform.profiles.domain.model.commands;
  * @param businessName   legal name of the cooperative
  * @param region         region where the cooperative operates
  * @param managerUserId  user id of the cooperative manager
+ * @param requesterUserId user id of the authenticated user who sends the request
  * @since 1.0
  */
 public record RegisterCooperativeCommand(
@@ -17,7 +18,8 @@ public record RegisterCooperativeCommand(
         String institutionalEmail,
         String legalRepresentative,
         String headquartersAddress,
-        String switchboardPhone
+        String switchboardPhone,
+        Long requesterUserId
 ) {
     public RegisterCooperativeCommand {
         if (ruc == null || ruc.isBlank()) {
@@ -31,6 +33,9 @@ public record RegisterCooperativeCommand(
         }
         if (managerUserId == null || managerUserId <= 0) {
             throw new IllegalArgumentException("Manager user id must be a positive number");
+        }
+        if (requesterUserId == null || requesterUserId <= 0) {
+            throw new IllegalArgumentException("Requester user id must be a positive number");
         }
     }
 }

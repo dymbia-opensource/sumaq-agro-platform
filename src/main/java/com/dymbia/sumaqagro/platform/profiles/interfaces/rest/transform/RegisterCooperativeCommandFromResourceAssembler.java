@@ -11,7 +11,8 @@ public final class RegisterCooperativeCommandFromResourceAssembler {
     private RegisterCooperativeCommandFromResourceAssembler() {
     }
 
-    public static RegisterCooperativeCommand toCommandFromResource(RegisterCooperativeResource resource) {
+    public static RegisterCooperativeCommand toCommandFromResource(RegisterCooperativeResource resource,
+                                                                   Long requesterUserId) {
         return new RegisterCooperativeCommand(
                 resource.ruc(),
                 resource.businessName(),
@@ -20,6 +21,7 @@ public final class RegisterCooperativeCommandFromResourceAssembler {
                 resource.institutionalEmail(),
                 resource.legalRepresentative(),
                 resource.headquartersAddress(),
-                resource.switchboardPhone());
+                resource.switchboardPhone(),
+                requesterUserId);
     }
 }

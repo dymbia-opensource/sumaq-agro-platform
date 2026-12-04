@@ -12,7 +12,8 @@ public final class ReassignAgronomistCommandFromResourceAssembler {
     }
 
     public static ReassignAgronomistToPlotCommand toCommandFromResource(Long assignmentId,
-                                                                        ReassignAgronomistResource resource) {
-        return new ReassignAgronomistToPlotCommand(assignmentId, resource.agronomistUserId());
+                                                                        ReassignAgronomistResource resource,
+                                                                        Long directorUserId) {
+        return new ReassignAgronomistToPlotCommand(assignmentId, resource.agronomistUserId(), directorUserId);
     }
 }

@@ -7,6 +7,7 @@ import com.dymbia.sumaqagro.platform.farming.domain.model.commands.RegisterField
 import com.dymbia.sumaqagro.platform.farming.domain.model.valueobjects.SoilBaseline;
 import com.dymbia.sumaqagro.platform.farming.domain.model.valueobjects.SoilTexture;
 import com.dymbia.sumaqagro.platform.farming.domain.repositories.FieldPlotRepository;
+import com.dymbia.sumaqagro.platform.farming.application.internal.outboundservices.acl.ExternalIamService;
 import com.dymbia.sumaqagro.platform.farming.application.internal.outboundservices.acl.ExternalProfilesService;
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
@@ -34,7 +35,8 @@ class FieldPlotCommandServiceImplTest {
     private final FieldPlotRepository fieldPlotRepository = mock(FieldPlotRepository.class);
     private final TransactionTemplate transaction = mock(TransactionTemplate.class);
     private final FieldPlotCommandServiceImpl service = new FieldPlotCommandServiceImpl(fieldPlotRepository,
-            mock(ExternalSubscriptionsService.class), mock(ExternalProfilesService.class), transaction);
+            mock(ExternalSubscriptionsService.class), mock(ExternalProfilesService.class),
+            mock(ExternalIamService.class), transaction);
 
     @BeforeEach
     void runTransactionCallbacks() {

@@ -11,6 +11,8 @@ import com.dymbia.sumaqagro.platform.profiles.domain.model.valueobjects.Preferre
  * @param phoneNumber       new phone number (optional)
  * @param photoUrl          new photo URL (optional)
  * @param preferredLanguage preferred language (ES or EN)
+ * @param sector            residential sector (optional)
+ * @param requesterUserId   user id of the authenticated user who sends the request
  * @since 1.0
  */
 public record UpdateProfileCommand(
@@ -21,13 +23,9 @@ public record UpdateProfileCommand(
         String photoUrl,
         PreferredLanguage preferredLanguage,
         String dni,
-        String sector
+        String sector,
+        Long requesterUserId
 ) {
-    public UpdateProfileCommand(Long profileId, String firstName, String lastName, String phoneNumber,
-                                String photoUrl, PreferredLanguage preferredLanguage, String dni) {
-        this(profileId, firstName, lastName, phoneNumber, photoUrl, preferredLanguage, dni, null);
-    }
-
     public UpdateProfileCommand {
         if (profileId == null || profileId <= 0) {
             throw new IllegalArgumentException("Profile id must be a positive number");
@@ -37,6 +35,9 @@ public record UpdateProfileCommand(
         }
         if (lastName == null || lastName.isBlank()) {
             throw new IllegalArgumentException("Last name must not be null or blank");
+        }
+        if (requesterUserId == null || requesterUserId <= 0) {
+            throw new IllegalArgumentException("Requester user id must be a positive number");
         }
     }
 }

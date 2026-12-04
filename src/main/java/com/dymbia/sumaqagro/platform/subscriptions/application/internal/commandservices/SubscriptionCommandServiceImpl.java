@@ -3,6 +3,7 @@ package com.dymbia.sumaqagro.platform.subscriptions.application.internal.command
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 import com.dymbia.sumaqagro.platform.subscriptions.application.commandservices.SubscriptionCommandService;
+import com.dymbia.sumaqagro.platform.subscriptions.application.internal.outboundservices.acl.ExternalIamService;
 import com.dymbia.sumaqagro.platform.subscriptions.application.internal.outboundservices.payments.PaymentGateway;
 import com.dymbia.sumaqagro.platform.subscriptions.application.internal.outboundservices.payments.PaymentGateway.ProviderPayment;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.CancelSubscriptionCommand;
@@ -43,17 +44,20 @@ public class SubscriptionCommandServiceImpl implements SubscriptionCommandServic
     private final SubscriptionRepository subscriptionRepository;
     private final PaymentRepository paymentRepository;
     private final PaymentGateway paymentGateway;
+    private final ExternalIamService externalIamService;
 
     public SubscriptionCommandServiceImpl(
             PlanRepository planRepository,
             SubscriptionRepository subscriptionRepository,
             PaymentRepository paymentRepository,
-            PaymentGateway paymentGateway
+            PaymentGateway paymentGateway,
+            ExternalIamService externalIamService
     ) {
         this.planRepository = planRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.paymentRepository = paymentRepository;
         this.paymentGateway = paymentGateway;
+        this.externalIamService = externalIamService;
     }
 
     @Override
@@ -77,6 +81,9 @@ public class SubscriptionCommandServiceImpl implements SubscriptionCommandServic
     @Override
     @Transactional
     public Result<Payment, ApplicationError> handle(PaymentCommand command) {
+        if (!canSelectPlan(command.userId(), command.selectedPlan())) {
+            return Result.failure(planNotForRole());
+        }
         if (command.simulatedOutcome() == PaymentStatus.PENDING) {
             return Result.failure(ApplicationError.validationError(
                     "simulatedOutcome", "The payment simulator only accepts COMPLETED or REJECTED"));
@@ -110,6 +117,9 @@ public class SubscriptionCommandServiceImpl implements SubscriptionCommandServic
     // Not transactional: no database connection is held while Mercado Pago answers
     @Override
     public Result<PaymentCheckout, ApplicationError> handle(StartPaymentCheckoutCommand command) {
+        if (!canSelectPlan(command.userId(), command.selectedPlan())) {
+            return Result.failure(planNotForRole());
+        }
         var plan = planRepository.findByCode(command.selectedPlan());
         if (plan.isEmpty()) {
             return Result.failure(ApplicationError.notFound("plan", command.selectedPlan().name()));
@@ -230,5 +240,21 @@ public class SubscriptionCommandServiceImpl implements SubscriptionCommandServic
             subscription = Subscription.activate(userId, planCode, billingCycle, approvedOn);
         }
         return subscriptionRepository.save(subscription).getId();
+    }
+
+    /**
+     * Each plan is sold to one customer segment: producers, cooperative directors or agronomists.
+     */
+    private boolean canSelectPlan(Long userId, PlanCode planCode) {
+        var roleName = switch (planCode) {
+            case SEED -> "ROLE_FARMER";
+            case COOPERATIVE_PRO -> "ROLE_COOPERATIVE_DIRECTOR";
+            case TECHNICAL_ADVISOR -> "ROLE_AGRONOMIST";
+        };
+        return externalIamService.hasRole(userId, roleName);
+    }
+
+    private static ApplicationError planNotForRole() {
+        return ApplicationError.accessDenied("Plan", "The plan does not match the role of the account");
     }
 }

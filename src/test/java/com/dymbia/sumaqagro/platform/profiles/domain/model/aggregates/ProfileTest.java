@@ -13,7 +13,7 @@ class ProfileTest {
     }
 
     private UpdateProfileCommand update(String dni) {
-        return new UpdateProfileCommand(1L, "Yamil", "Tejada", "+51 987 654 321", null, null, dni);
+        return new UpdateProfileCommand(1L, "Yamil", "Tejada", "+51 987 654 321", null, null, dni, null, 1L);
     }
 
     @Test

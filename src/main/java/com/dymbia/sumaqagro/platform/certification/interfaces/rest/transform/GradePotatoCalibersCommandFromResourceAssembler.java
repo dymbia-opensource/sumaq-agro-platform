@@ -14,7 +14,8 @@ public final class GradePotatoCalibersCommandFromResourceAssembler {
     private GradePotatoCalibersCommandFromResourceAssembler() {
     }
 
-    public static GradePotatoCalibersCommand toCommandFromResource(Long harvestBatchId, GradePotatoCalibersResource resource) {
+    public static GradePotatoCalibersCommand toCommandFromResource(Long harvestBatchId, GradePotatoCalibersResource resource,
+                                                                   Long directorUserId) {
         Objects.requireNonNull(resource, "Grade potato calibers request body is required.");
         return new GradePotatoCalibersCommand(
                 harvestBatchId,
@@ -22,6 +23,7 @@ public final class GradePotatoCalibersCommandFromResourceAssembler {
                         resource.firstPercentage(),
                         resource.secondPercentage(),
                         resource.thirdPercentage(),
-                        resource.pestDamagePercentage()));
+                        resource.pestDamagePercentage()),
+                directorUserId);
     }
 }

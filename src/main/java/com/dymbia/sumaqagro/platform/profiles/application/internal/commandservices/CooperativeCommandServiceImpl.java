@@ -43,6 +43,11 @@ public class CooperativeCommandServiceImpl implements CooperativeCommandService 
     @Override
     @Transactional
     public Result<Cooperative, ApplicationError> handle(RegisterCooperativeCommand command) {
+        // A director registers his own cooperative, never one in the name of another user
+        if (!command.managerUserId().equals(command.requesterUserId())) {
+            return Result.failure(ApplicationError.accessDenied(
+                    "Cooperative", "A director can only register a cooperative in his own name"));
+        }
         try {
             if (cooperativeRepository.existsByRuc(command.ruc().trim())) {
                 return Result.failure(ApplicationError.conflict(
@@ -63,7 +68,9 @@ public class CooperativeCommandServiceImpl implements CooperativeCommandService 
     public Result<Cooperative, ApplicationError> handle(UpdateCooperativeCommand command) {
         try {
             var cooperativeOptional = cooperativeRepository.findById(command.cooperativeId());
-            if (cooperativeOptional.isEmpty()) {
+            // Only the director who manages the cooperative may update it
+            if (cooperativeOptional.isEmpty()
+                    || !cooperativeOptional.get().getManagerUserId().equals(command.directorUserId())) {
                 return Result.failure(ApplicationError.notFound("Cooperative", command.cooperativeId().toString()));
             }
             if (cooperativeRepository.existsByRucAndIdIsNot(command.ruc().trim(), command.cooperativeId())) {

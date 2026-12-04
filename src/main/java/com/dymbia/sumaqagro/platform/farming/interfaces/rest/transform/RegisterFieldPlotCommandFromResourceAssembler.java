@@ -11,7 +11,8 @@ import java.util.Objects;
 public final class RegisterFieldPlotCommandFromResourceAssembler {
     private RegisterFieldPlotCommandFromResourceAssembler() {
     }
-    public static RegisterFieldPlotCommand toCommandFromResource(RegisterFieldPlotResource resource) {
+    public static RegisterFieldPlotCommand toCommandFromResource(RegisterFieldPlotResource resource,
+                                                                 Long requesterUserId) {
         Objects.requireNonNull(resource, "Register field plot request body is required.");
         return new RegisterFieldPlotCommand(
                 resource.ownerUserId(),
@@ -19,6 +20,7 @@ public final class RegisterFieldPlotCommandFromResourceAssembler {
                 resource.region(),
                 resource.areaHectares(),
                 resource.cooperativeId(),
-                resource.cooperativeMemberId());
+                resource.cooperativeMemberId(),
+                requesterUserId);
     }
 }

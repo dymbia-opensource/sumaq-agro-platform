@@ -1,5 +1,6 @@
 package com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest;
 
+import com.dymbia.sumaqagro.platform.iam.interfaces.acl.IamContextFacade;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
 import com.dymbia.sumaqagro.platform.subscriptions.application.commandservices.SubscriptionCommandService;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ConfirmPaymentCommand;
@@ -10,6 +11,7 @@ import com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest.resources.Pay
 import com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest.resources.PaymentResource;
 import com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest.resources.ReconcileCheckoutResource;
 import com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest.resources.StartPaymentCheckoutResource;
+import com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest.transform.PaymentCheckoutResourceFromEntityAssembler;
 import com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest.transform.PaymentResourceFromEntityAssembler;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -20,8 +22,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,14 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
 /**
- * REST controller to pay a plan with Mercado Pago Checkout Pro.
- * <ol>
- *     <li>{@code POST /checkout-sessions}: records a pending payment and answers the Mercado Pago page.</li>
- *     <li>The frontend redirects the producer there; Mercado Pago sends them back with {@code payment_id}.</li>
- *     <li>{@code POST /payment-confirmations}: the back reads that payment from Mercado Pago and applies it.</li>
- * </ol>
- *
- * @since 1.1
+ * REST controller that pays the plan of the authenticated account with Mercado Pago Checkout Pro.
  */
 @RestController
 @RequestMapping(value = "/api/v1/subscriptions/me", produces = APPLICATION_JSON_VALUE)
@@ -45,11 +38,21 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 public class PaymentCheckoutsController {
 
     private final SubscriptionCommandService subscriptionCommandService;
+    private final IamContextFacade iamContextFacade;
 
-    public PaymentCheckoutsController(SubscriptionCommandService subscriptionCommandService) {
+    public PaymentCheckoutsController(SubscriptionCommandService subscriptionCommandService,
+                                      IamContextFacade iamContextFacade) {
         this.subscriptionCommandService = subscriptionCommandService;
+        this.iamContextFacade = iamContextFacade;
     }
 
+    /**
+     * Starts paying a plan with Mercado Pago.
+     *
+     * @param resource the plan and billing cycle
+     * @return the Mercado Pago checkout
+     */
+    @PostMapping(value = "/checkout-sessions", consumes = APPLICATION_JSON_VALUE)
     @Operation(summary = "Start paying a plan with Mercado Pago",
             description = "Records a pending payment and creates a Mercado Pago Checkout Pro preference. "
                     + "Redirect the producer to checkoutUrl; with test credentials pay with the test buyer account.")
@@ -60,35 +63,46 @@ public class PaymentCheckoutsController {
             @ApiResponse(responseCode = "409", description = "The plan does not match the existing subscription"),
             @ApiResponse(responseCode = "500", description = "Mercado Pago is not configured or not available")
     })
-    @PostMapping(value = "/checkout-sessions", consumes = APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> startPaymentCheckout(@AuthenticationPrincipal(expression = "#this instanceof T(org.springframework.security.core.userdetails.UserDetails) ? id : null") Long userId,
-                                                  @AuthenticationPrincipal UserDetails principal,
-                                                  @Valid @RequestBody StartPaymentCheckoutResource resource) {
-        if (userId == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-        if (!PlanSelectionAccess.canSelectPlan(principal, resource.planCode())) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-        }
-        var command = new StartPaymentCheckoutCommand(userId, resource.planCode(), resource.billingCycle());
-        return ResponseEntityAssembler.toResponseEntityFromResult(subscriptionCommandService.handle(command),
-                checkout -> new PaymentCheckoutResource(checkout.reference(), checkout.amount(), checkout.currency(),
-                        checkout.checkoutUrl(), checkout.sandboxCheckoutUrl()),
+    public ResponseEntity<?> startPaymentCheckout(@Valid @RequestBody StartPaymentCheckoutResource resource) {
+        var command = new StartPaymentCheckoutCommand(
+                iamContextFacade.fetchAuthenticatedUserId(), resource.planCode(), resource.billingCycle());
+        return ResponseEntityAssembler.toResponseEntityFromResult(
+                subscriptionCommandService.handle(command),
+                PaymentCheckoutResourceFromEntityAssembler::toResourceFromEntity,
                 HttpStatus.CREATED);
     }
 
-    @Operation(summary = "Reconcile a checkout against Mercado Pago")
+    /**
+     * Reconciles a checkout against Mercado Pago.
+     *
+     * @param resource the external reference of the checkout
+     * @return the payment with its outcome
+     */
     @PostMapping(value = "/payment-reconciliations", consumes = APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> reconcilePayment(@AuthenticationPrincipal(expression = "#this instanceof T(org.springframework.security.core.userdetails.UserDetails) ? id : null") Long userId,
-                                               @Valid @RequestBody ReconcileCheckoutResource resource) {
-        if (userId == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-        var command = new ReconcileCheckoutCommand(resource.reference(), userId);
-        return ResponseEntityAssembler.toResponseEntityFromResult(subscriptionCommandService.handle(command),
-                PaymentResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.OK);
+    @Operation(summary = "Reconcile a checkout against Mercado Pago",
+            description = "Reads the payment of the checkout reference from Mercado Pago and activates the "
+                    + "subscription after verifying ownership, amount and currency.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Payment with its outcome",
+                    content = @Content(schema = @Schema(implementation = PaymentResource.class))),
+            @ApiResponse(responseCode = "404", description = "Checkout not found or not yours"),
+            @ApiResponse(responseCode = "409", description = "The charged amount does not match the plan")
+    })
+    public ResponseEntity<?> reconcilePayment(@Valid @RequestBody ReconcileCheckoutResource resource) {
+        var command = new ReconcileCheckoutCommand(resource.reference(), iamContextFacade.fetchAuthenticatedUserId());
+        return ResponseEntityAssembler.toResponseEntityFromResult(
+                subscriptionCommandService.handle(command),
+                PaymentResourceFromEntityAssembler::toResourceFromEntity,
+                HttpStatus.OK);
     }
 
+    /**
+     * Confirms a Mercado Pago payment.
+     *
+     * @param resource the payment id that Mercado Pago adds to the return URL
+     * @return the payment with its outcome
+     */
+    @PostMapping(value = "/payment-confirmations", consumes = APPLICATION_JSON_VALUE)
     @Operation(summary = "Confirm a Mercado Pago payment",
             description = "Send the payment_id that Mercado Pago adds to the return URL. The back reads the payment "
                     + "from Mercado Pago, checks that it is yours and that the amount matches, and activates or "
@@ -99,14 +113,11 @@ public class PaymentCheckoutsController {
             @ApiResponse(responseCode = "404", description = "Payment not found or not yours"),
             @ApiResponse(responseCode = "409", description = "The charged amount does not match the plan")
     })
-    @PostMapping(value = "/payment-confirmations", consumes = APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> confirmPayment(@AuthenticationPrincipal(expression = "#this instanceof T(org.springframework.security.core.userdetails.UserDetails) ? id : null") Long userId,
-                                            @Valid @RequestBody ConfirmPaymentResource resource) {
-        if (userId == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-        var command = new ConfirmPaymentCommand(resource.paymentId(), userId);
-        return ResponseEntityAssembler.toResponseEntityFromResult(subscriptionCommandService.handle(command),
-                PaymentResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.OK);
+    public ResponseEntity<?> confirmPayment(@Valid @RequestBody ConfirmPaymentResource resource) {
+        var command = new ConfirmPaymentCommand(resource.paymentId(), iamContextFacade.fetchAuthenticatedUserId());
+        return ResponseEntityAssembler.toResponseEntityFromResult(
+                subscriptionCommandService.handle(command),
+                PaymentResourceFromEntityAssembler::toResourceFromEntity,
+                HttpStatus.OK);
     }
 }

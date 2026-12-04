@@ -1,5 +1,6 @@
 package com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest;
 
+import com.dymbia.sumaqagro.platform.iam.interfaces.acl.IamContextFacade;
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 import com.dymbia.sumaqagro.platform.subscriptions.application.commandservices.SubscriptionCommandService;
@@ -11,17 +12,8 @@ import com.dymbia.sumaqagro.platform.subscriptions.domain.model.queries.GetSubsc
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.valueobjects.BillingCycle;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.valueobjects.PaymentStatus;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.valueobjects.PlanCode;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -36,75 +28,60 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Exercises principal resolution and role checks without depending on IAM implementation classes. */
+/**
+ * Checks that the subscription controllers always act for the authenticated user given by the IAM facade,
+ * whatever user id the request sends, and that they translate the results of the services.
+ */
 class SubscriptionsPrincipalTests {
     private static final long USER_ID = 42L;
     private final SubscriptionCommandService commands = mock(SubscriptionCommandService.class);
     private final SubscriptionQueryService queries = mock(SubscriptionQueryService.class);
+    private final IamContextFacade iamContextFacade = mock(IamContextFacade.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        SecurityContextHolder.clearContext();
+        when(iamContextFacade.fetchAuthenticatedUserId()).thenReturn(USER_ID);
         mvc = MockMvcBuilders.standaloneSetup(
-                        new CheckoutController(commands),
-                        new PaymentCheckoutsController(commands),
-                        new SubscriptionsController(queries, commands))
-                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
+                        new SimulatedPaymentsController(commands, iamContextFacade),
+                        new PaymentCheckoutsController(commands, iamContextFacade),
+                        new SubscriptionsController(queries, commands, iamContextFacade))
                 .build();
     }
 
-    @AfterEach
-    void clearSecurityContext() {
-        SecurityContextHolder.clearContext();
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-            "ROLE_FARMER, SEED",
-            "ROLE_COOPERATIVE_DIRECTOR, COOPERATIVE_PRO",
-            "ROLE_AGRONOMIST, TECHNICAL_ADVISOR"
-    })
-    void checkoutAcceptsMatchingRoleAndUsesSessionId(String role, PlanCode plan) throws Exception {
-        signIn(role);
+    @Test
+    void checkoutUsesSessionId() throws Exception {
         var checkout = new SubscriptionCommandService.PaymentCheckout(
-                "mp-12345678-1234-1234-1234-123456789abc", new BigDecimal("49.00"), "PEN", URI.create("https://example.test/checkout"), null);
+                "mp-12345678-1234-1234-1234-123456789abc", new BigDecimal("49.00"), "PEN",
+                URI.create("https://example.test/checkout"), null);
         when(commands.handle(any(StartPaymentCheckoutCommand.class))).thenReturn(Result.success(checkout));
 
         mvc.perform(post("/api/v1/subscriptions/me/checkout-sessions")
-                        .contentType("application/json").content(selection(plan)))
+                        .contentType("application/json").content(selection(PlanCode.SEED)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.reference").value("mp-12345678-1234-1234-1234-123456789abc"));
 
-        verify(commands).handle(new StartPaymentCheckoutCommand(USER_ID, plan, BillingCycle.MONTHLY));
+        verify(commands).handle(new StartPaymentCheckoutCommand(USER_ID, PlanCode.SEED, BillingCycle.MONTHLY));
     }
 
-    @ParameterizedTest
-    @CsvSource({
-            "ROLE_FARMER, COOPERATIVE_PRO",
-            "ROLE_FARMER, TECHNICAL_ADVISOR",
-            "ROLE_COOPERATIVE_DIRECTOR, SEED",
-            "ROLE_COOPERATIVE_DIRECTOR, TECHNICAL_ADVISOR",
-            "ROLE_AGRONOMIST, SEED",
-            "ROLE_AGRONOMIST, COOPERATIVE_PRO"
-    })
-    void bothCheckoutsRejectIncompatiblePlan(String role, PlanCode plan) throws Exception {
-        signIn(role);
-        for (String route : List.of("checkout-sessions", "simulated-payments", "checkout")) {
+    @Test
+    void checkoutAnswersForbiddenWhenTheServiceDeniesThePlan() throws Exception {
+        var denied = ApplicationError.accessDenied("Plan", "The plan does not match the role of the account");
+        when(commands.handle(any(StartPaymentCheckoutCommand.class))).thenReturn(Result.failure(denied));
+        when(commands.handle(any(PaymentCommand.class))).thenReturn(Result.failure(denied));
+
+        for (String route : List.of("checkout-sessions", "simulated-payments")) {
             mvc.perform(post("/api/v1/subscriptions/me/" + route)
-                            .contentType("application/json").content(selection(plan)))
+                            .contentType("application/json").content(selection(PlanCode.COOPERATIVE_PRO)))
                     .andExpect(status().isForbidden());
         }
-        verifyNoInteractions(commands);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"simulated-payments", "checkout"})
-    void demoAndLegacyRoutesPreserveDefaultOutcome(String route) throws Exception {
-        signIn("ROLE_FARMER");
+    @Test
+    void demoPaymentPreservesDefaultOutcome() throws Exception {
         when(commands.handle(any(PaymentCommand.class))).thenReturn(Result.success(payment()));
 
-        mvc.perform(post("/api/v1/subscriptions/me/" + route)
+        mvc.perform(post("/api/v1/subscriptions/me/simulated-payments")
                         .contentType("application/json").content(selection(PlanCode.SEED)))
                 .andExpect(status().isCreated());
 
@@ -114,7 +91,6 @@ class SubscriptionsPrincipalTests {
 
     @Test
     void demoPreservesExplicitRejectedOutcome() throws Exception {
-        signIn("ROLE_FARMER");
         when(commands.handle(any(PaymentCommand.class))).thenReturn(Result.success(payment()));
 
         mvc.perform(post("/api/v1/subscriptions/me/simulated-payments")
@@ -130,7 +106,6 @@ class SubscriptionsPrincipalTests {
 
     @Test
     void confirmationAndReconciliationUseSessionOwner() throws Exception {
-        signIn("ROLE_FARMER");
         when(commands.handle(any(ConfirmPaymentCommand.class))).thenReturn(Result.success(payment()));
         when(commands.handle(any(ReconcileCheckoutCommand.class))).thenReturn(Result.success(payment()));
 
@@ -147,7 +122,6 @@ class SubscriptionsPrincipalTests {
 
     @Test
     void queriesUseSessionOwner() throws Exception {
-        signIn("ROLE_FARMER");
         when(queries.handle(any(GetSubscriptionByUserIdQuery.class))).thenReturn(Optional.empty());
         when(queries.handle(any(GetPaymentsByUserIdQuery.class))).thenReturn(List.of(payment()));
 
@@ -162,7 +136,6 @@ class SubscriptionsPrincipalTests {
 
     @Test
     void cancellationUsesSessionOwnerAndPreservesServiceError() throws Exception {
-        signIn("ROLE_FARMER");
         when(commands.handle(any(CancelSubscriptionCommand.class)))
                 .thenReturn(Result.failure(ApplicationError.notFound("Subscription", "42")));
 
@@ -172,41 +145,6 @@ class SubscriptionsPrincipalTests {
         verify(commands).handle(new CancelSubscriptionCommand(USER_ID));
     }
 
-    @Test
-    void paymentRoutesRejectMissingPrincipalBeforeCallingServices() throws Exception {
-        assertUnauthenticatedPaymentRoutes();
-    }
-
-    @Test
-    void paymentRoutesHandleAnonymousPrincipalWithoutEvaluatingId() throws Exception {
-        SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken("anonymousUser", null, List.of()));
-        assertUnauthenticatedPaymentRoutes();
-    }
-
-    private void assertUnauthenticatedPaymentRoutes() throws Exception {
-        for (String route : List.of("checkout-sessions", "payment-confirmations", "payment-reconciliations")) {
-            mvc.perform(post("/api/v1/subscriptions/me/" + route)
-                            .contentType("application/json")
-                            .content("""
-                                    {"planCode":"SEED","billingCycle":"MONTHLY","paymentId":"1234","reference":"mp-12345678-1234-1234-1234-123456789abc"}
-                                    """))
-                    .andExpect(status().isUnauthorized());
-        }
-        for (String route : List.of("simulated-payments", "checkout")) {
-            mvc.perform(post("/api/v1/subscriptions/me/" + route)
-                            .contentType("application/json").content(selection(PlanCode.SEED)))
-                    .andExpect(status().isForbidden());
-        }
-        verifyNoInteractions(commands, queries);
-    }
-
-    private static void signIn(String role) {
-        var principal = new TestAccount(USER_ID, role);
-        SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
-    }
-
     private static String selection(PlanCode plan) {
         return "{\"planCode\":\"" + plan.name() + "\",\"billingCycle\":\"MONTHLY\"}";
     }
@@ -214,19 +152,5 @@ class SubscriptionsPrincipalTests {
     private static Payment payment() {
         return Payment.pending("mp-12345678-1234-1234-1234-123456789abc", USER_ID, PlanCode.SEED, BillingCycle.MONTHLY,
                 new BigDecimal("49.00"), Instant.parse("2026-12-02T12:00:00Z"));
-    }
-
-    /** A different UserDetails implementation proves that IAM's concrete principal is not required. */
-    public static final class TestAccount extends User {
-        private final Long id;
-
-        public TestAccount(Long id, String role) {
-            super("farmer@example.test", "unused", List.of(new SimpleGrantedAuthority(role)));
-            this.id = id;
-        }
-
-        public Long getId() {
-            return id;
-        }
     }
 }

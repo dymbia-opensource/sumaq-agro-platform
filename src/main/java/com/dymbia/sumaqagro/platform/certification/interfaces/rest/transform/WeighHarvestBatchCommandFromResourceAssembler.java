@@ -13,8 +13,10 @@ public final class WeighHarvestBatchCommandFromResourceAssembler {
     private WeighHarvestBatchCommandFromResourceAssembler() {
     }
 
-    public static WeighHarvestBatchCommand toCommandFromResource(Long harvestBatchId, WeighHarvestBatchResource resource) {
+    public static WeighHarvestBatchCommand toCommandFromResource(Long harvestBatchId, WeighHarvestBatchResource resource,
+                                                                 Long directorUserId) {
         Objects.requireNonNull(resource, "Weigh harvest batch request body is required.");
-        return new WeighHarvestBatchCommand(harvestBatchId, resource.grossWeightKg(), resource.tareKg());
+        return new WeighHarvestBatchCommand(harvestBatchId, resource.grossWeightKg(), resource.tareKg(),
+                directorUserId);
     }
 }

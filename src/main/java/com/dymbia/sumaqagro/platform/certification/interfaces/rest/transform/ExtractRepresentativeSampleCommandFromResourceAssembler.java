@@ -14,9 +14,10 @@ public final class ExtractRepresentativeSampleCommandFromResourceAssembler {
     }
 
     public static ExtractRepresentativeSampleCommand toCommandFromResource(Long harvestBatchId,
-                                                                          ExtractRepresentativeSampleResource resource) {
+                                                                           ExtractRepresentativeSampleResource resource,
+                                                                           Long directorUserId) {
         Objects.requireNonNull(resource, "Extract representative sample request body is required.");
         return new ExtractRepresentativeSampleCommand(
-                harvestBatchId, resource.sampleIdentifier(), resource.sampleWeightKg());
+                harvestBatchId, resource.sampleIdentifier(), resource.sampleWeightKg(), directorUserId);
     }
 }

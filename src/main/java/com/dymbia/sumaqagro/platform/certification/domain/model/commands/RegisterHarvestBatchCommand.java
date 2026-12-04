@@ -13,6 +13,7 @@ import java.time.LocalDate;
  * @param plotId        source plot
  * @param cropType      evaluated crop
  * @param harvestedOn   harvest date
+ * @param directorUserId user id of the authenticated director who sends the request
  * @since 1.0
  */
 public record RegisterHarvestBatchCommand(
@@ -21,7 +22,8 @@ public record RegisterHarvestBatchCommand(
         Long memberId,
         Long plotId,
         CropType cropType,
-        LocalDate harvestedOn
+        LocalDate harvestedOn,
+        Long directorUserId
 ) {
     public RegisterHarvestBatchCommand {
         if (batchCode == null || batchCode.isBlank() || batchCode.trim().length() > 40) {
@@ -41,6 +43,9 @@ public record RegisterHarvestBatchCommand(
         }
         if (harvestedOn == null) {
             throw new IllegalArgumentException("Harvest date is required");
+        }
+        if (directorUserId == null || directorUserId <= 0) {
+            throw new IllegalArgumentException("Director user id must be greater than zero");
         }
     }
 }

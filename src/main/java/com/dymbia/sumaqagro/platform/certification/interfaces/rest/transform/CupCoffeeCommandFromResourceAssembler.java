@@ -14,7 +14,8 @@ public final class CupCoffeeCommandFromResourceAssembler {
     private CupCoffeeCommandFromResourceAssembler() {
     }
 
-    public static CupCoffeeCommand toCommandFromResource(Long harvestBatchId, CupCoffeeResource resource) {
+    public static CupCoffeeCommand toCommandFromResource(Long harvestBatchId, CupCoffeeResource resource,
+                                                         Long directorUserId) {
         Objects.requireNonNull(resource, "Cup coffee request body is required.");
         return new CupCoffeeCommand(
                 harvestBatchId,
@@ -24,6 +25,7 @@ public final class CupCoffeeCommandFromResourceAssembler {
                         resource.acidity(),
                         resource.body(),
                         resource.totalScore()),
-                resource.fermentDefect());
+                resource.fermentDefect(),
+                directorUserId);
     }
 }

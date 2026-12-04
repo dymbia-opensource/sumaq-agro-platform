@@ -37,6 +37,8 @@ public record ProfileResource(
         @Schema(description = "Interface language", example = "ES", allowableValues = {"ES", "EN"})
         String preferredLanguage,
         @Schema(description = "DNI, only shown to the owner of the profile", example = "45678912", nullable = true)
-        String dni
+        String dni,
+        @Schema(description = "Residential sector or community; only shown to the owner", maxLength = 100, nullable = true)
+        String sector
 ) {
 }

@@ -28,6 +28,8 @@ public record MemberCandidateResource(
         String dni,
         @Schema(description = "Phone number, when the producer added it", example = "+51 987 654 321", nullable = true)
         String phoneNumber,
+        @Schema(description = "Residential sector or community from the producer profile", maxLength = 100, nullable = true)
+        String sector,
         @Schema(description = "Whether the producer is already a member of this cooperative", example = "false")
         boolean alreadyMember
 ) {

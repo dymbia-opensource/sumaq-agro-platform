@@ -26,6 +26,7 @@ public final class UpdateProfileCommandFromResourceAssembler {
                 resource.phoneNumber(),
                 resource.photoUrl(),
                 language,
-                resource.dni());
+                resource.dni(),
+                resource.sector());
     }
 }

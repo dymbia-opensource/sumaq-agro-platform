@@ -228,6 +228,7 @@ public class CooperativesController {
                 found.getName().lastName(),
                 found.getDni(),
                 found.getPhoneNumber(),
+                found.getSector(),
                 cooperative.get().hasActiveMemberWithUserId(found.getUserId())));
     }
 

@@ -24,6 +24,7 @@ public final class ProfileResourceFromEntityAssembler {
                 owner ? entity.getPhoneNumber() : null,
                 entity.getPhotoUrl(),
                 entity.getPreferredLanguage().name(),
-                owner ? entity.getDni() : null);
+                owner ? entity.getDni() : null,
+                owner ? entity.getSector() : null);
     }
 }

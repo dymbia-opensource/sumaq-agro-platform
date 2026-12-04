@@ -8,6 +8,7 @@ import com.dymbia.sumaqagro.platform.iam.interfaces.rest.transform.SignInCommand
 import com.dymbia.sumaqagro.platform.profiles.interfaces.acl.ProfilesContextFacade;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -46,13 +47,11 @@ public class TokensController {
      */
     @PostMapping
     @Operation(summary = "Create authentication token")
-    @ApiResponse(
-            responseCode = "200",
-            description = "Token issued successfully",
-            content = @Content(schema = @Schema(implementation = AuthenticatedUserResource.class))
-    )
-    @ApiResponse(responseCode = "400", description = "Invalid request body")
-    @ApiResponse(responseCode = "401", description = "Invalid email or password")
+    @ApiResponses(value = {
+            @ApiResponse( responseCode = "200", description = "Token issued successfully", content = @Content(schema = @Schema(implementation = AuthenticatedUserResource.class)) ),
+            @ApiResponse(responseCode = "400", description = "Invalid request body"),
+            @ApiResponse(responseCode = "401", description = "Invalid email or password")
+    })
     public ResponseEntity<?> generateToken(@Valid @RequestBody SignInResource signInResource) {
         var command = SignInCommandFromResourceAssembler.toCommandFromResource(signInResource);
         var result = userCommandService.handle(command);

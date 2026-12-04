@@ -59,6 +59,10 @@ public class ClimateForecastsController {
      */
     @GetMapping
     @Operation(summary = "Get climate forecasts by region")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Climate forecasts retrieved",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = ClimateForecastResource.class))))
+    })
     public ResponseEntity<List<ClimateForecastResource>> getClimateForecastsByRegion(@RequestParam("region") String region) {
         var query = new GetClimateForecastsByRegionQuery(region);
 

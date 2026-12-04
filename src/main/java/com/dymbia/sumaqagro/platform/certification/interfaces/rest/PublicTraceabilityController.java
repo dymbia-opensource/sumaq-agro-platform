@@ -5,7 +5,12 @@ import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetQuali
 import com.dymbia.sumaqagro.platform.certification.interfaces.rest.transform.PublicTraceabilityResourceFromEntityAssembler;
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ProblemDetailFromApplicationErrorAssembler;
+import com.dymbia.sumaqagro.platform.certification.interfaces.rest.resources.PublicTraceabilityResource;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,6 +44,11 @@ public class PublicTraceabilityController {
      */
     @Operation(summary = "Verify a quality certificate")
     @GetMapping
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Certificate verified",
+                    content = @Content(schema = @Schema(implementation = PublicTraceabilityResource.class))),
+            @ApiResponse(responseCode = "404", description = "Certificate not found")
+    })
     public ResponseEntity<?> verify(@RequestParam String number, @RequestParam String hash) {
         return harvestCertificationQueryService.handle(new GetQualityCertificateByPublicHashQuery(number, hash))
                 .<ResponseEntity<?>>map(traceability -> ResponseEntity.ok(

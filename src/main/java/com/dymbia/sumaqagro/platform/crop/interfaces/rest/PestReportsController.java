@@ -15,6 +15,11 @@ import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.resources.MessageResource;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -52,6 +57,12 @@ public class PestReportsController {
      */
     @PostMapping(consumes = APPLICATION_JSON_VALUE)
     @Operation(summary = "Record a pest report")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Pest report recorded",
+                    content = @Content(schema = @Schema(implementation = PestReportResource.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid input data"),
+            @ApiResponse(responseCode = "404", description = "Plot not found")
+    })
     public ResponseEntity<?> recordPestReport(
             @RequestBody RecordPestReportResource resource
     ) {
@@ -81,6 +92,11 @@ public class PestReportsController {
      */
     @GetMapping("/{pestReportId}")
     @Operation(summary = "Get a pest report by ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Pest report found",
+                    content = @Content(schema = @Schema(implementation = PestReportResource.class))),
+            @ApiResponse(responseCode = "404", description = "Pest report not found")
+    })
     public ResponseEntity<PestReportResource> getPestReportById(
             @PathVariable("pestReportId") Long pestReportId
     ) {
@@ -102,6 +118,10 @@ public class PestReportsController {
      */
     @GetMapping
     @Operation(summary = "Get all pest reports by plot ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Pest reports retrieved",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = PestReportResource.class))))
+    })
     public ResponseEntity<List<PestReportResource>> getAllPestReportsByPlotId(
             @RequestParam("plotId") Long plotId
     ) {
@@ -120,6 +140,10 @@ public class PestReportsController {
      */
     @DeleteMapping("/{pestReportId}")
     @Operation(summary = "Delete a pest report")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Pest report deleted"),
+            @ApiResponse(responseCode = "404", description = "Pest report not found")
+    })
     public ResponseEntity<?> deletePestReport(
             @PathVariable("pestReportId") Long pestReportId
     ) {

@@ -3,6 +3,8 @@ package com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest;
 import com.dymbia.sumaqagro.platform.subscriptions.application.commandservices.SubscriptionCommandService;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ConfirmPaymentCommand;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,6 +45,9 @@ public class PaymentNotificationsController {
             description = "Called by Mercado Pago. Answers 200 so Mercado Pago does not retry; the payment is read "
                     + "from Mercado Pago before it changes any subscription.")
     @PostMapping
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Notification received")
+    })
     public ResponseEntity<Void> receive(@RequestParam(value = "type", required = false) String type,
                                         @RequestParam(value = "topic", required = false) String topic,
                                         @RequestParam(value = "data.id", required = false) String dataId,

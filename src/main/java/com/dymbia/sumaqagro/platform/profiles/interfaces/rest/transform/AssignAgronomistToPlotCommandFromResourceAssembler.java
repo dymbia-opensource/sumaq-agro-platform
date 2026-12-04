@@ -11,10 +11,12 @@ public final class AssignAgronomistToPlotCommandFromResourceAssembler {
     private AssignAgronomistToPlotCommandFromResourceAssembler() {
     }
 
-    public static AssignAgronomistToPlotCommand toCommandFromResource(AssignAgronomistToPlotResource resource) {
+    public static AssignAgronomistToPlotCommand toCommandFromResource(AssignAgronomistToPlotResource resource,
+                                                                      Long directorUserId) {
         return new AssignAgronomistToPlotCommand(
                 resource.cooperativeId(),
                 resource.agronomistUserId(),
-                resource.plotId());
+                resource.plotId(),
+                directorUserId);
     }
 }

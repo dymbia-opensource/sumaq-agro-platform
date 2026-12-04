@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class AgronomistAssignmentTest {
 
     private AgronomistAssignment newAssignment() {
-        return new AgronomistAssignment(new AssignAgronomistToPlotCommand(1L, 4L, 10L), 7L);
+        return new AgronomistAssignment(new AssignAgronomistToPlotCommand(1L, 4L, 10L, 3L), 7L);
     }
 
     @Test
@@ -42,6 +42,6 @@ class AgronomistAssignmentTest {
 
     @Test
     void shouldRequireCooperative() {
-        assertThrows(IllegalArgumentException.class, () -> new AssignAgronomistToPlotCommand(null, 4L, 10L));
+        assertThrows(IllegalArgumentException.class, () -> new AssignAgronomistToPlotCommand(null, 4L, 10L, 3L));
     }
 }

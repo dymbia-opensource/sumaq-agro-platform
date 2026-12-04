@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-03
+
+### Added
+- **Profiles**: Members can optionally set their residential sector or community (`sector`) when updating their profile. The field is visible to the profile owner.
+- **Cooperatives**: The member candidate lookup by email includes the sector from the producer's profile when available.
+
+### Changed
+- **Subscriptions**: Updated how subscription, checkout, and payment endpoints read the authenticated user.
+
 ## [1.2.0] - 2026-11-30
 
 ### Added
@@ -111,7 +120,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Shared**: `IllegalArgumentException` thrown by commands and value objects is answered as `400 Bad Request` instead of `500`.
 
-[Unreleased]: https://github.com/dymbia-opensource/sumaq-agro-platform/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/dymbia-opensource/sumaq-agro-platform/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/dymbia-opensource/sumaq-agro-platform/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/dymbia-opensource/sumaq-agro-platform/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/dymbia-opensource/sumaq-agro-platform/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/dymbia-opensource/sumaq-agro-platform/releases/tag/v1.0.0

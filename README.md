@@ -120,8 +120,8 @@ After setting the required environment variables, start the backend from the rep
 The Dockerfile builds the application with Maven 3.10.0 and Temurin JDK 27, then runs the Spring Boot JAR on Temurin JRE 27. The container defaults to the production profile and port 8080.
 
 ```bash
-docker build -t sumaq-agro-platform:1.2.0 .
-docker run --rm -p 8080:8080 --env-file /path/to/production.env sumaq-agro-platform:1.2.0
+docker build -t sumaq-agro-platform:1.3.0 .
+docker run --rm -p 8080:8080 --env-file /path/to/production.env sumaq-agro-platform:1.3.0
 ```
 
 Set the MySQL host reachable from the container and provide DATABASE_URL, DATABASE_PORT, DATABASE_NAME, DATABASE_USER, DATABASE_PASSWORD, JWT_SECRET, and AGROMONITORING_API_KEY at runtime. Set FRONTEND_ORIGIN, API_PUBLIC_URL, and CERTIFICATION_PUBLIC_BASE_URL to the deployed URLs. For email, set the Brevo credentials and the public frontend URLs for password recovery and agronomist invitations. For Checkout Pro, set the Mercado Pago access token and public HTTPS return and notification URLs.

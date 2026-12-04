@@ -77,7 +77,8 @@ public class ProfilesContextFacadeImpl implements ProfilesContextFacade {
     @Override
     public int acceptAgronomistInvitations(Long agronomistUserId, String email) {
         try {
-            return cooperativeCommandService.handle(new AcceptAgronomistInvitationsCommand(agronomistUserId, email));
+            return cooperativeCommandService.handle(new AcceptAgronomistInvitationsCommand(agronomistUserId, email))
+                    .getOrElse(0);
         } catch (IllegalArgumentException e) {
             return 0;
         }

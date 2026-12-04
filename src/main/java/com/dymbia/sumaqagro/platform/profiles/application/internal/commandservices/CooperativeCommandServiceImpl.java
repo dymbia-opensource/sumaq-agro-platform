@@ -193,16 +193,22 @@ public class CooperativeCommandServiceImpl implements CooperativeCommandService 
     // inherited javadoc
     @Override
     @Transactional
-    public int handle(AcceptAgronomistInvitationsCommand command) {
-        var joined = 0;
-        var email = new EmailAddress(command.email());
-        for (var cooperative : cooperativeRepository.findAllWithPendingInvitationFor(email)) {
-            if (cooperative.acceptInvitationsOf(command.email(), command.agronomistUserId())) {
-                cooperativeRepository.save(cooperative);
-                joined++;
+    public Result<Integer, ApplicationError> handle(AcceptAgronomistInvitationsCommand command) {
+        try {
+            var joined = 0;
+            var email = new EmailAddress(command.email());
+            for (var cooperative : cooperativeRepository.findAllWithPendingInvitationFor(email)) {
+                if (cooperative.acceptInvitationsOf(command.email(), command.agronomistUserId())) {
+                    cooperativeRepository.save(cooperative);
+                    joined++;
+                }
             }
+            return Result.success(joined);
+        } catch (IllegalArgumentException e) {
+            return Result.failure(ApplicationError.validationError("AgronomistInvitation", e.getMessage()));
+        } catch (Exception e) {
+            return Result.failure(ApplicationError.unexpected("Accept agronomist invitations", e.getMessage()));
         }
-        return joined;
     }
 
     /**

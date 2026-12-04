@@ -84,11 +84,12 @@ public class CampaignLedgersController {
     @PostMapping("{campaignLedgerId}/expenses")
     @Operation(summary = "Record a campaign expense",
             description = "Use INPUTS, LABOR or FREIGHT as category and supply the corresponding fields.")
-    @ApiResponse(responseCode = "201", description = "Expense recorded",
-            content = @Content(schema = @Schema(implementation = CampaignLedgerResource.class)))
-    @ApiResponse(responseCode = "400", description = "Invalid expense data")
-    @ApiResponse(responseCode = "404", description = "Campaign ledger not found")
-    @ApiResponse(responseCode = "409", description = "The campaign is finished")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Expense recorded", content = @Content(schema = @Schema(implementation = CampaignLedgerResource.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid expense data"),
+            @ApiResponse(responseCode = "404", description = "Campaign ledger not found"),
+            @ApiResponse(responseCode = "409", description = "The campaign is finished")
+    })
     public ResponseEntity<?> recordExpense(@PathVariable Long campaignLedgerId,
                                            @Valid @RequestBody RecordExpenseResource resource) {
         return switch (resource.category()) {

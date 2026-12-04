@@ -15,6 +15,8 @@ import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -60,8 +62,12 @@ public class TechnicalPrescriptionsController {
      */
     @PostMapping(consumes = APPLICATION_JSON_VALUE)
     @Operation(summary = "Issue a technical prescription")
-    @ApiResponse(responseCode = "201", description = "Prescription issued",
-            content = @Content(schema = @Schema(implementation = TechnicalPrescriptionResource.class)))
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Prescription issued",
+                    content = @Content(schema = @Schema(implementation = TechnicalPrescriptionResource.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid input data"),
+            @ApiResponse(responseCode = "404", description = "Field inspection not found")
+    })
     public ResponseEntity<?> issueTechnicalPrescription(@RequestBody IssueTechnicalPrescriptionResource resource) {
         var command = IssueTechnicalPrescriptionCommandFromResourceAssembler
                 .toCommandFromResource(resource);
@@ -76,6 +82,11 @@ public class TechnicalPrescriptionsController {
      */
     @GetMapping("/{technicalPrescriptionId}")
     @Operation(summary = "Get a technical prescription by ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Technical prescription found",
+                    content = @Content(schema = @Schema(implementation = TechnicalPrescriptionResource.class))),
+            @ApiResponse(responseCode = "404", description = "Technical prescription not found")
+    })
     public ResponseEntity<TechnicalPrescriptionResource> getTechnicalPrescriptionById(@PathVariable("technicalPrescriptionId") Long technicalPrescriptionId) {
         var query = new GetTechnicalPrescriptionByIdQuery(technicalPrescriptionId);
         var prescription = queryService.handle(query);
@@ -97,6 +108,10 @@ public class TechnicalPrescriptionsController {
      */
     @GetMapping
     @Operation(summary = "Get technical prescriptions by plot ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Technical prescriptions retrieved",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = TechnicalPrescriptionResource.class))))
+    })
     public ResponseEntity<List<TechnicalPrescriptionResource>> getTechnicalPrescriptionsByPlotId(@RequestParam("plotId") Long plotId) {
         var query = new GetTechnicalPrescriptionsByPlotIdQuery(plotId);
         var resources = queryService.handle(query)
@@ -115,8 +130,12 @@ public class TechnicalPrescriptionsController {
      */
     @PostMapping("/{technicalPrescriptionId}/application")
     @Operation(summary = "Register the application of a technical prescription")
-    @ApiResponse(responseCode = "200", description = "Prescription application registered",
-            content = @Content(schema = @Schema(implementation = TechnicalPrescriptionResource.class)))
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Prescription application registered",
+                    content = @Content(schema = @Schema(implementation = TechnicalPrescriptionResource.class))),
+            @ApiResponse(responseCode = "404", description = "Technical prescription not found"),
+            @ApiResponse(responseCode = "409", description = "The prescription is already applied")
+    })
     public ResponseEntity<?> registerTechnicalPrescriptionApplication(@PathVariable("technicalPrescriptionId") Long technicalPrescriptionId) {
         var resource = new RegisterTechnicalPrescriptionApplicationResource(technicalPrescriptionId);
         var command = RegisterTechnicalPrescriptionApplicationCommandFromResourceAssembler

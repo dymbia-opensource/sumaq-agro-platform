@@ -1,6 +1,11 @@
 package com.dymbia.sumaqagro.platform.subscriptions.interfaces.rest;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.dymbia.sumaqagro.platform.subscriptions.application.queryservices.PlanQueryService;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.queries.GetAllPlansQuery;
@@ -35,6 +40,10 @@ public class PlansController {
     @Operation(summary = "Get the subscription plans",
             description = "Returns the catalog: Semilla for independent farmers, Cooperativa Pro for cooperatives and Asesor Tecnico for agronomists, with their monthly and annual prices and quotas.")
     @GetMapping
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Plans retrieved",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = PlanResource.class))))
+    })
     public ResponseEntity<List<PlanResource>> getAllPlans() {
         var plans = planQueryService.handle(new GetAllPlansQuery());
         var planResources = plans.stream()

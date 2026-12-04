@@ -15,6 +15,8 @@ import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -57,8 +59,12 @@ public class FieldInspectionsController {
      */
     @PostMapping(consumes = APPLICATION_JSON_VALUE)
     @Operation(summary = "Schedule a field inspection")
-    @ApiResponse(responseCode = "201", description = "Inspection scheduled",
-            content = @Content(schema = @Schema(implementation = FieldInspectionResource.class)))
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Inspection scheduled",
+                    content = @Content(schema = @Schema(implementation = FieldInspectionResource.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid input data"),
+            @ApiResponse(responseCode = "404", description = "Pest report not found")
+    })
     public ResponseEntity<?> scheduleFieldInspection(
             @RequestBody ScheduleFieldInspectionResource resource
     ) {
@@ -88,6 +94,11 @@ public class FieldInspectionsController {
      */
     @GetMapping("/{fieldInspectionId}")
     @Operation(summary = "Get a field inspection by ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Field inspection found",
+                    content = @Content(schema = @Schema(implementation = FieldInspectionResource.class))),
+            @ApiResponse(responseCode = "404", description = "Field inspection not found")
+    })
     public ResponseEntity<FieldInspectionResource> getFieldInspectionById(
             @PathVariable("fieldInspectionId") Long fieldInspectionId
     ) {
@@ -109,6 +120,10 @@ public class FieldInspectionsController {
      */
     @GetMapping
     @Operation(summary = "Get all field inspections by plot ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Field inspections retrieved",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = FieldInspectionResource.class))))
+    })
     public ResponseEntity<List<FieldInspectionResource>> getAllFieldInspectionsByPlotId(@RequestParam("plotId") Long plotId) {
         var query = new GetAllFieldInspectionsByPlotIdQuery(plotId);
         var inspections = queryService.handle(query);
@@ -125,8 +140,13 @@ public class FieldInspectionsController {
      */
     @PostMapping(value = "/{fieldInspectionId}/completion", consumes = APPLICATION_JSON_VALUE)
     @Operation(summary = "Complete a field inspection")
-    @ApiResponse(responseCode = "200", description = "Inspection completed",
-            content = @Content(schema = @Schema(implementation = FieldInspectionResource.class)))
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Inspection completed",
+                    content = @Content(schema = @Schema(implementation = FieldInspectionResource.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid input data"),
+            @ApiResponse(responseCode = "404", description = "Field inspection not found"),
+            @ApiResponse(responseCode = "409", description = "The inspection is already completed")
+    })
     public ResponseEntity<?> completeFieldInspection(
             @PathVariable("fieldInspectionId") Long fieldInspectionId,
             @RequestBody CompleteFieldInspectionResource resource

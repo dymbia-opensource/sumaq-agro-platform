@@ -1,12 +1,10 @@
 package com.dymbia.sumaqagro.platform.profiles.interfaces.rest;
 
-import com.dymbia.sumaqagro.platform.iam.infrastructure.authorization.sfs.model.UserDetailsImpl;
-
+import com.dymbia.sumaqagro.platform.iam.interfaces.acl.IamContextFacade;
 import com.dymbia.sumaqagro.platform.profiles.application.commandservices.CooperativeCommandService;
-import com.dymbia.sumaqagro.platform.profiles.application.internal.outboundservices.acl.ExternalIamService;
 import com.dymbia.sumaqagro.platform.profiles.application.queryservices.CooperativeQueryService;
 import com.dymbia.sumaqagro.platform.profiles.application.queryservices.ProfileQueryService;
-import com.dymbia.sumaqagro.platform.profiles.domain.model.queries.GetProfileByUserIdQuery;
+import com.dymbia.sumaqagro.platform.profiles.domain.model.queries.GetFarmerProfileByEmailQuery;
 import com.dymbia.sumaqagro.platform.profiles.domain.model.aggregates.Cooperative;
 import com.dymbia.sumaqagro.platform.profiles.domain.model.queries.GetAllCooperativesQuery;
 import com.dymbia.sumaqagro.platform.profiles.domain.model.queries.GetCooperativeByIdQuery;
@@ -30,10 +28,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * REST controller for cooperatives.
@@ -50,19 +48,16 @@ public class CooperativesController {
     private final CooperativeCommandService cooperativeCommandService;
     private final CooperativeQueryService cooperativeQueryService;
     private final ProfileQueryService profileQueryService;
-    private final ExternalIamService externalIamService;
-    private final CooperativeAccess access;
+    private final IamContextFacade iamContextFacade;
 
     public CooperativesController(CooperativeCommandService cooperativeCommandService,
                                   CooperativeQueryService cooperativeQueryService,
                                   ProfileQueryService profileQueryService,
-                                  ExternalIamService externalIamService,
-                                  CooperativeAccess access) {
-        this.access = access;
+                                  IamContextFacade iamContextFacade) {
         this.cooperativeCommandService = cooperativeCommandService;
         this.cooperativeQueryService = cooperativeQueryService;
         this.profileQueryService = profileQueryService;
-        this.externalIamService = externalIamService;
+        this.iamContextFacade = iamContextFacade;
     }
 
     @PreAuthorize("hasRole('COOPERATIVE_DIRECTOR')")
@@ -73,15 +68,12 @@ public class CooperativesController {
             @ApiResponse(responseCode = "201", description = "Cooperative registered",
                     content = @Content(schema = @Schema(implementation = CooperativeResource.class))),
             @ApiResponse(responseCode = "400", description = "Invalid input data"),
+            @ApiResponse(responseCode = "403", description = "The director registers a cooperative in another name"),
             @ApiResponse(responseCode = "409", description = "RUC already registered")
     })
-    public ResponseEntity<?> registerCooperative(@AuthenticationPrincipal UserDetailsImpl principal,
-                                                 @Valid @RequestBody RegisterCooperativeResource resource) {
-        // A director registers his own cooperative, never one in the name of another user
-        if (!resource.managerUserId().equals(principal.getId())) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-        }
-        var command = RegisterCooperativeCommandFromResourceAssembler.toCommandFromResource(resource);
+    public ResponseEntity<?> registerCooperative(@Valid @RequestBody RegisterCooperativeResource resource) {
+        var command = RegisterCooperativeCommandFromResourceAssembler.toCommandFromResource(
+                resource, iamContextFacade.fetchAuthenticatedUserId());
         var result = cooperativeCommandService.handle(command);
         return ResponseEntityAssembler.toResponseEntityFromResult(
                 result, CooperativeResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.CREATED);
@@ -139,12 +131,9 @@ public class CooperativesController {
             @PathVariable
             @Parameter(description = "Cooperative unique identifier", example = "1", required = true)
             Long cooperativeId,
-            @AuthenticationPrincipal UserDetailsImpl principal,
             @Valid @RequestBody UpdateCooperativeResource resource) {
-        if (!access.manages(principal, cooperativeId)) {
-            return notFound(cooperativeId);
-        }
-        var command = UpdateCooperativeCommandFromResourceAssembler.toCommandFromResource(cooperativeId, resource);
+        var command = UpdateCooperativeCommandFromResourceAssembler.toCommandFromResource(
+                cooperativeId, resource, iamContextFacade.fetchAuthenticatedUserId());
         var result = cooperativeCommandService.handle(command);
         return ResponseEntityAssembler.toResponseEntityFromResult(
                 result, CooperativeResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.OK);
@@ -163,9 +152,9 @@ public class CooperativesController {
             @PathVariable
             @Parameter(description = "Cooperative unique identifier", example = "1", required = true)
             Long cooperativeId,
-            @AuthenticationPrincipal UserDetailsImpl principal,
             @Valid @RequestBody AddCooperativeMemberResource resource) {
-        var command = AddCooperativeMemberCommandFromResourceAssembler.toCommandFromResource(cooperativeId, principal.getId(), resource);
+        var command = AddCooperativeMemberCommandFromResourceAssembler.toCommandFromResource(
+                cooperativeId, iamContextFacade.fetchAuthenticatedUserId(), resource);
         var result = cooperativeCommandService.handle(command);
         return ResponseEntityAssembler.toResponseEntityFromResult(
                 result, CooperativeMemberResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.CREATED);
@@ -207,23 +196,23 @@ public class CooperativesController {
             Long cooperativeId,
             @RequestParam
             @Parameter(description = "Email of the producer account", example = "guillermo.quispe@gmail.com", required = true)
-            String email,
-            @AuthenticationPrincipal UserDetailsImpl principal) {
+            String email) {
+        var directorUserId = iamContextFacade.fetchAuthenticatedUserId();
         var cooperative = cooperativeQueryService.handle(new GetCooperativeByIdQuery(cooperativeId))
-                .filter(found -> found.getManagerUserId().equals(principal.getId()));
+                .filter(found -> found.getManagerUserId().equals(directorUserId));
         if (cooperative.isEmpty()) {
             return notFound(cooperativeId);
         }
-        var userId = externalIamService.findFarmerUserIdByEmail(email);
-        var profile = userId.flatMap(id -> profileQueryService.handle(new GetProfileByUserIdQuery(id)));
+        var normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        var profile = profileQueryService.handle(new GetFarmerProfileByEmailQuery(normalizedEmail));
         if (profile.isEmpty()) {
-            var error = ApplicationError.notFound("ProducerAccount", email.trim().toLowerCase(java.util.Locale.ROOT));
+            var error = ApplicationError.notFound("ProducerAccount", normalizedEmail);
             return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(error);
         }
         var found = profile.get();
         return ResponseEntity.ok(new MemberCandidateResource(
                 found.getUserId(),
-                email.trim().toLowerCase(java.util.Locale.ROOT),
+                normalizedEmail,
                 found.getName().firstName(),
                 found.getName().lastName(),
                 found.getDni(),
@@ -251,10 +240,9 @@ public class CooperativesController {
             @PathVariable
             @Parameter(description = "Member unique identifier", example = "11", required = true)
             Long memberId,
-            @AuthenticationPrincipal UserDetailsImpl principal,
             @Valid @RequestBody LinkCooperativeMemberAccountResource resource) {
         var command = LinkCooperativeMemberAccountCommandFromResourceAssembler.toCommandFromResource(
-                cooperativeId, principal.getId(), memberId, resource);
+                cooperativeId, iamContextFacade.fetchAuthenticatedUserId(), memberId, resource);
         var result = cooperativeCommandService.handle(command);
         return ResponseEntityAssembler.toResponseEntityFromResult(
                 result, CooperativeMemberResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.OK);
@@ -273,10 +261,10 @@ public class CooperativesController {
     public ResponseEntity<?> getInvitations(
             @PathVariable
             @Parameter(description = "Cooperative unique identifier", example = "1", required = true)
-            Long cooperativeId,
-            @AuthenticationPrincipal UserDetailsImpl principal) {
+            Long cooperativeId) {
+        var directorUserId = iamContextFacade.fetchAuthenticatedUserId();
         var cooperative = cooperativeQueryService.handle(new GetCooperativeByIdQuery(cooperativeId))
-                .filter(found -> found.getManagerUserId().equals(principal.getId()));
+                .filter(found -> found.getManagerUserId().equals(directorUserId));
         if (cooperative.isEmpty()) {
             return notFound(cooperativeId);
         }
@@ -300,10 +288,9 @@ public class CooperativesController {
             @PathVariable
             @Parameter(description = "Cooperative unique identifier", example = "1", required = true)
             Long cooperativeId,
-            @AuthenticationPrincipal UserDetailsImpl principal,
             @Valid @RequestBody InviteAgronomistResource resource) {
         var command = InviteAgronomistCommandFromResourceAssembler.toCommandFromResource(
-                cooperativeId, principal.getId(), resource);
+                cooperativeId, iamContextFacade.fetchAuthenticatedUserId(), resource);
         var result = cooperativeCommandService.handle(command);
         return ResponseEntityAssembler.toResponseEntityFromResult(
                 result, AgronomistInvitationResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.CREATED);

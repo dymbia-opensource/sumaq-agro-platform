@@ -15,6 +15,11 @@ The platform uses a modular monolith organized into bounded contexts. It applies
 - **External integration:** AgroMonitoring
 - **Build tool:** Maven Wrapper
 
+## API Reference and MySQL Schema
+
+- [API reference](docs/api-docs.md) covers the six bounded contexts with endpoint descriptions, access requirements, request and response examples, and resource schemas.
+- [MySQL schema](docs/sumaqagro-schema.sql) defines the tables, indexes, and constraints. It can be imported into an empty MySQL schema.
+
 ## Prerequisites
 
 - JDK 27 with `JAVA_HOME` set to its installation directory.
@@ -30,11 +35,13 @@ sumaq-agro-platform/
 ├── src/
 │   ├── main/
 │   │   ├── java/com/dymbia/sumaqagro/platform/
+│   │   │   ├── certification/       # Harvest batches, quality certificates, and public verification
 │   │   │   ├── crop/              # Crop monitoring, alerts, inspections, and prescriptions
 │   │   │   ├── farming/           # Field plots, boundaries, soil baselines, and crop campaigns
 │   │   │   ├── iam/               # Accounts, roles, sign-in, and JWT authentication
 │   │   │   ├── profiles/          # Profiles, cooperatives, member rosters, and assignments
 │   │   │   ├── shared/            # Shared domain, application, persistence, and REST utilities
+│   │   │   ├── subscriptions/       # Plans, subscriptions, and payments
 │   │   │   └── SumaqagroBackendApplication.java
 │   │   └── resources/             # Spring profiles and localized messages
 │   └── test/java/                  # Backend tests
@@ -109,11 +116,11 @@ After setting the required environment variables, start the backend from the rep
 
 ### 4. Open the API Documentation
 
-| Resource | Local URL |
-| --- | --- |
-| REST API base URL | `http://localhost:8080/api/v1` |
-| Swagger UI | <http://localhost:8080/swagger-ui/index.html> |
-| OpenAPI JSON | <http://localhost:8080/v3/api-docs> |
+| Resource | Local development | Railway |
+| --- | --- | --- |
+| REST API base URL | `http://localhost:8080/api/v1` | `https://sumaq-agro-platform-production.up.railway.app/api/v1` |
+| Swagger UI | <http://localhost:8080/swagger-ui/index.html> | <https://sumaq-agro-platform-production.up.railway.app/swagger-ui/index.html> |
+| OpenAPI JSON | <http://localhost:8080/v3/api-docs> | <https://sumaq-agro-platform-production.up.railway.app/v3/api-docs> |
 
 ## Run the production container
 
@@ -126,7 +133,7 @@ docker run --rm -p 8080:8080 --env-file /path/to/production.env sumaq-agro-platf
 
 Set the MySQL host reachable from the container and provide DATABASE_URL, DATABASE_PORT, DATABASE_NAME, DATABASE_USER, DATABASE_PASSWORD, JWT_SECRET, and AGROMONITORING_API_KEY at runtime. Set FRONTEND_ORIGIN, API_PUBLIC_URL, and CERTIFICATION_PUBLIC_BASE_URL to the deployed URLs. For email, set the Brevo credentials and the public frontend URLs for password recovery and agronomist invitations. For Checkout Pro, set the Mercado Pago access token and public HTTPS return and notification URLs.
 
-For AWS, load the production configuration into the service running the container and point its traffic to container port 8080. Keep secrets out of the image.
+The TB2 deployment runs the Spring Boot backend and MySQL as separate services in the same Railway project. Configure the runtime variables on the backend service and route traffic to the container port, which defaults to `8080`.
 
 ## Scripts and Commands
 
@@ -143,13 +150,12 @@ Tests that load the Spring application context require the configured environmen
 
 | Context | Main endpoints |
 | --- | --- |
-| IAM | `POST /api/v1/users`, `POST /api/v1/tokens` |
+| IAM | `POST /api/v1/users`, `POST /api/v1/tokens`, `/api/v1/authentication/password-recovery/requests` |
 | Profiles | `/api/v1/profiles`, `/api/v1/cooperatives`, `/api/v1/agronomist-assignments` |
-| Farming | `/api/v1/field-plots`, `/api/v1/crop-campaigns` |
-| Crop monitoring | `/api/v1/climate-forecasts`, `/api/v1/agroclimatic-alerts`, `/api/v1/regional-bulletins` |
-| Technical advisory | `/api/v1/pest-reports`, `/api/v1/field-inspections`, `/api/v1/technical-prescriptions` |
-
-Use Swagger UI to check the supported methods and request schemas for each resource.
+| Subscriptions | `/api/v1/plans`, `/api/v1/subscriptions/me`, `/api/v1/subscriptions/me/checkout-sessions` |
+| Farming | `/api/v1/field-plots`, `/api/v1/crop-campaigns`, `/api/v1/campaign-ledgers/{campaignLedgerId}` |
+| Crop | `/api/v1/satellite-observations`, `/api/v1/climate-forecasts`, `/api/v1/pest-reports`, `/api/v1/field-inspections` |
+| Certification | `/api/v1/harvest-batches`, `/api/v1/quality-certificates`, `/api/v1/public/traceability` |
 
 To call a protected endpoint, register through `POST /api/v1/users` or use an existing development account. Send the account email and password to `POST /api/v1/tokens`, then include the returned token in the request header.
 

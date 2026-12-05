@@ -11,7 +11,8 @@ public final class UpdateCooperativeCommandFromResourceAssembler {
     private UpdateCooperativeCommandFromResourceAssembler() {
     }
 
-    public static UpdateCooperativeCommand toCommandFromResource(Long cooperativeId, UpdateCooperativeResource resource) {
+    public static UpdateCooperativeCommand toCommandFromResource(Long cooperativeId, UpdateCooperativeResource resource,
+                                                                 Long directorUserId) {
         return new UpdateCooperativeCommand(
                 cooperativeId,
                 resource.ruc(),
@@ -20,6 +21,7 @@ public final class UpdateCooperativeCommandFromResourceAssembler {
                 resource.institutionalEmail(),
                 resource.legalRepresentative(),
                 resource.headquartersAddress(),
-                resource.switchboardPhone());
+                resource.switchboardPhone(),
+                directorUserId);
     }
 }

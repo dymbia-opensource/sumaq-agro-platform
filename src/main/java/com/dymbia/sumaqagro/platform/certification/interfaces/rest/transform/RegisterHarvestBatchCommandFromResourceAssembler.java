@@ -14,7 +14,8 @@ public final class RegisterHarvestBatchCommandFromResourceAssembler {
     private RegisterHarvestBatchCommandFromResourceAssembler() {
     }
 
-    public static RegisterHarvestBatchCommand toCommandFromResource(RegisterHarvestBatchResource resource) {
+    public static RegisterHarvestBatchCommand toCommandFromResource(RegisterHarvestBatchResource resource,
+                                                                    Long directorUserId) {
         Objects.requireNonNull(resource, "Register harvest batch request body is required.");
         if (resource.cropType() == null || resource.cropType().isBlank()) {
             throw new IllegalArgumentException("Crop type is required");
@@ -25,6 +26,7 @@ public final class RegisterHarvestBatchCommandFromResourceAssembler {
                 resource.memberId(),
                 resource.plotId(),
                 CropType.valueOf(resource.cropType()),
-                resource.harvestedOn());
+                resource.harvestedOn(),
+                directorUserId);
     }
 }

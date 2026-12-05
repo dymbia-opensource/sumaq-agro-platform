@@ -9,6 +9,8 @@ import com.dymbia.sumaqagro.platform.crop.interfaces.rest.transform.PublishRegio
 import com.dymbia.sumaqagro.platform.crop.interfaces.rest.transform.RegionalBulletinResourceFromEntityAssembler;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -50,8 +52,11 @@ public class RegionalBulletinsController {
      */
     @PostMapping(consumes = APPLICATION_JSON_VALUE)
     @Operation(summary = "Publish a regional bulletin")
-    @ApiResponse(responseCode = "201", description = "Bulletin published",
-            content = @Content(schema = @Schema(implementation = RegionalBulletinResource.class)))
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Bulletin published",
+                    content = @Content(schema = @Schema(implementation = RegionalBulletinResource.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid input data")
+    })
     public ResponseEntity<?> publishRegionalBulletin(@RequestBody PublishRegionalBulletinResource resource) {
         var command = PublishRegionalBulletinCommandFromResourceAssembler
                 .toCommandFromResource(resource);
@@ -72,6 +77,10 @@ public class RegionalBulletinsController {
      */
     @GetMapping
     @Operation(summary = "Get regional bulletins by region")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Regional bulletins retrieved",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = RegionalBulletinResource.class))))
+    })
     public ResponseEntity<List<RegionalBulletinResource>> getRegionalBulletinsByRegion(@RequestParam("region") String region) {
         var query = new GetRegionalBulletinsByRegionQuery(region);
         var resources = queryService.handle(query)

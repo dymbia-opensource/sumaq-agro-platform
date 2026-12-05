@@ -24,8 +24,10 @@ This document maintains Architecture Decision Records (ADRs) for the **SumaqAgro
 - [ADR-016: Transactional Email through Brevo behind Email Sender Ports](#adr-016-transactional-email-through-brevo-behind-email-sender-ports)
 - [ADR-017: Side Effects after Commit with Transactional Event Listeners](#adr-017-side-effects-after-commit-with-transactional-event-listeners)
 - [ADR-018: Plan Quotas Enforced through the Subscriptions ACL with Pessimistic Locks](#adr-018-plan-quotas-enforced-through-the-subscriptions-acl-with-pessimistic-locks)
-- [ADR-019: Resource-Level Authorization with @PreAuthorize and Access Components](#adr-019-resource-level-authorization-with-preauthorize-and-access-components)
+- [ADR-019: Resource-Level Authorization inside Command and Query Services](#adr-019-resource-level-authorization-inside-command-and-query-services)
 - [ADR-020: Domain Events Handled inside Their Own Bounded Context](#adr-020-domain-events-handled-inside-their-own-bounded-context)
+- [ADR-021: Transactions where Consistency Requires Them](#adr-021-transactions-where-consistency-requires-them)
+- [ADR-022: PDF and QR Generation for Quality Certificates](#adr-022-pdf-and-qr-generation-for-quality-certificates)
 
 ---
 
@@ -396,22 +398,23 @@ Each plan limits resources: plots for Semilla, members and plots for Cooperativa
 
 ---
 
-## ADR-019: Resource-Level Authorization with @PreAuthorize and Access Components
+## ADR-019: Resource-Level Authorization inside Command and Query Services
 
 ### Status
-Accepted
+Accepted (supersedes the access components of version 1.2.0)
 
 ### Context
-Roles alone are not enough: a cooperative director may manage only their own cooperative, and an agronomist may only see the plots assigned to them.
+Roles alone are not enough: a cooperative director may manage only their own cooperative, and an agronomist may only see the plots assigned to them. In version 1.2.0 these checks lived in `@Component` access classes next to the controllers (`CooperativeAccess`, `CertificationAccess`, `PlanSelectionAccess`) that read `UserDetailsImpl` from the IAM infrastructure, so every bounded context depended on IAM internals.
 
 ### Decision
-1. Endpoints with declarative role rules use `@PreAuthorize("hasRole(...)")`.
-2. Ownership checks live in `@Component` access classes next to the controllers (`CooperativeAccess`, `CertificationAccess`, `PlanSelectionAccess`), which use local query services to answer questions such as "does this principal manage this cooperative?".
-3. Private profile data is never exposed in public resources (e.g., the public traceability view of a certificate).
+1. Endpoints with declarative role rules keep `@PreAuthorize("hasRole(...)")`.
+2. Controllers read the authenticated user only through the IAM public ACL: `IamContextFacade.fetchAuthenticatedUserId()`. No controller outside IAM imports `iam.infrastructure` or any `application.internal` package.
+3. The user id travels inside the command (`directorUserId`, `requesterUserId`) or the query (`...AndUserIdQuery`), and the command or query service applies the ownership rule. A rule that fails returns `Result.failure(ApplicationError.accessDenied(...))` (HTTP 403) or `notFound(...)` when the resource must stay hidden.
+4. Private profile data is never exposed in public resources (e.g., the public traceability view of a certificate).
 
 ### Consequences
-- **Positive**: Authorization rules are explicit, close to the endpoints, and testable.
-- **Negative**: Each protected resource type needs its own access check.
+- **Positive**: Authorization rules live with the business rules they protect, are covered by service tests, and bounded contexts depend only on public facades.
+- **Negative**: Commands and queries carry the id of the user who sends the request.
 
 ---
 
@@ -432,3 +435,40 @@ Using domain events as the communication channel between contexts would hide dep
 ### Consequences
 - **Positive**: Cross-context dependencies are visible through public facades and integration-event contracts.
 - **Negative**: Integration events use in-process Spring publication. Delivery is not durable, and extracting a context into a service would require a transport and a delivery policy.
+
+---
+
+## ADR-021: Transactions where Consistency Requires Them
+
+### Status
+Accepted
+
+### Context
+The Learning Center reference platform does not use `@Transactional`. SumaqAgro needs it: quota checks lock the subscription row with `PESSIMISTIC_WRITE` (ADR-018), which requires an active transaction, several use cases save two aggregates that must change together (issuing a certificate marks the batch as certified), and some side effects must run after commit (ADR-017).
+
+### Decision
+1. Command services keep `@Transactional` (or `TransactionTemplate` when the transaction must end before a slow external call, as in password recovery and plot registration).
+2. Read-only query services and repository adapters that map lazy collections keep `@Transactional(readOnly = true)`.
+3. No other class adds transaction management.
+
+### Consequences
+- **Positive**: Quotas hold under concurrent requests and multi-aggregate changes are atomic.
+- **Negative**: It is a documented deviation from the reference platform.
+
+---
+
+## ADR-022: PDF and QR Generation for Quality Certificates
+
+### Status
+Accepted
+
+### Context
+A quality certificate must be downloadable as a PDF with a QR code that opens the public verification page. The reference platform has no document generation.
+
+### Decision
+1. The certificate document is produced by `PdfQrGeneratorAssembler` in `certification/infrastructure/documents`, behind the `CertificateDocumentRenderer` outbound port.
+2. It uses Apache PDFBox for the PDF and ZXing for the QR code. No other context uses them.
+
+### Consequences
+- **Positive**: The libraries stay isolated behind a port and can be replaced without touching the domain.
+- **Negative**: Two dependencies outside the reference platform.

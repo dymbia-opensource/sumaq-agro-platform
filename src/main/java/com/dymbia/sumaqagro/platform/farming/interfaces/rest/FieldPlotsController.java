@@ -12,6 +12,7 @@ import com.dymbia.sumaqagro.platform.farming.interfaces.rest.transform.Delineate
 import com.dymbia.sumaqagro.platform.farming.interfaces.rest.transform.FieldPlotResourceFromEntityAssembler;
 import com.dymbia.sumaqagro.platform.farming.interfaces.rest.transform.RegisterFieldPlotCommandFromResourceAssembler;
 import com.dymbia.sumaqagro.platform.farming.domain.model.aggregates.FieldPlot;
+import com.dymbia.sumaqagro.platform.iam.interfaces.acl.IamContextFacade;
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ProblemDetailFromApplicationErrorAssembler;
@@ -27,8 +28,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import com.dymbia.sumaqagro.platform.iam.infrastructure.authorization.sfs.model.UserDetailsImpl;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -45,11 +44,14 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 public class FieldPlotsController {
     private final FieldPlotCommandService fieldPlotCommandService;
     private final FieldPlotQueryService fieldPlotQueryService;
+    private final IamContextFacade iamContextFacade;
 
     public FieldPlotsController(FieldPlotCommandService fieldPlotCommandService,
-                                FieldPlotQueryService fieldPlotQueryService) {
+                                FieldPlotQueryService fieldPlotQueryService,
+                                IamContextFacade iamContextFacade) {
         this.fieldPlotCommandService = fieldPlotCommandService;
         this.fieldPlotQueryService = fieldPlotQueryService;
+        this.iamContextFacade = iamContextFacade;
     }
 
     /**
@@ -72,18 +74,9 @@ public class FieldPlotsController {
             @ApiResponse(responseCode = "422", description = "No current subscription or plot quota reached")
     })
     @PostMapping
-    public ResponseEntity<?> registerFieldPlot(
-            @Parameter(hidden = true) @AuthenticationPrincipal UserDetailsImpl principal,
-            @RequestBody RegisterFieldPlotResource resource
-    ) {
-        if (principal == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        String requiredRole = resource.cooperativeId() == null ? "ROLE_FARMER" : "ROLE_COOPERATIVE_DIRECTOR";
-        if (principal.getAuthorities().stream()
-                .noneMatch(authority -> requiredRole.equals(authority.getAuthority()))
-                || !principal.getId().equals(resource.ownerUserId())) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-        }
-        var command = RegisterFieldPlotCommandFromResourceAssembler.toCommandFromResource(resource);
+    public ResponseEntity<?> registerFieldPlot(@RequestBody RegisterFieldPlotResource resource) {
+        var command = RegisterFieldPlotCommandFromResourceAssembler.toCommandFromResource(
+                resource, iamContextFacade.fetchAuthenticatedUserId());
         return toResponseWithFieldPlot(fieldPlotCommandService.handle(command), HttpStatus.CREATED);
     }
 
@@ -194,7 +187,7 @@ public class FieldPlotsController {
         Result<FieldPlot, ApplicationError> result =
                 commandResult.flatMap(fieldPlotId -> fieldPlotQueryService.handle(new GetFieldPlotByIdQuery(fieldPlotId)).<Result<FieldPlot,
                         ApplicationError>>map(Result::success).orElseGet(() -> Result.failure(ApplicationError.notFound(
-                                "FieldPlot", fieldPlotId.toString()))));
+                        "FieldPlot", fieldPlotId.toString()))));
         return ResponseEntityAssembler.toResponseEntityFromResult(result,
                 FieldPlotResourceFromEntityAssembler::toResourceFromEntity, successStatus);
     }

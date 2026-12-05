@@ -5,6 +5,11 @@ import com.dymbia.sumaqagro.platform.crop.domain.model.queries.GetAgroclimaticAl
 import com.dymbia.sumaqagro.platform.crop.interfaces.rest.resources.AgroclimaticAlertResource;
 import com.dymbia.sumaqagro.platform.crop.interfaces.rest.transform.AgroclimaticAlertResourceFromEntityAssembler;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,6 +37,10 @@ public class AgroclimaticAlertsController {
 
     @GetMapping
     @Operation(summary = "Get agroclimatic alerts by region")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Agroclimatic alerts retrieved",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = AgroclimaticAlertResource.class))))
+    })
     public ResponseEntity<List<AgroclimaticAlertResource>> getAgroclimaticAlertsByRegion(@RequestParam("region") String region) {
         var query = new GetAgroclimaticAlertsByRegionQuery(region);
         var resources = queryService.handle(query)

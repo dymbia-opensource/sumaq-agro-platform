@@ -50,6 +50,11 @@ public class ProfileCommandServiceImpl implements ProfileCommandService {
                 return Result.failure(ApplicationError.notFound("Profile", command.profileId().toString()));
             }
             var profile = profileOptional.get();
+            // Each user edits only his own profile
+            if (!profile.getUserId().equals(command.requesterUserId())) {
+                return Result.failure(ApplicationError.accessDenied(
+                        "Profile", "A profile can only be updated by its owner"));
+            }
             profile.update(command);
             return Result.success(profileRepository.save(profile));
         } catch (IllegalArgumentException e) {

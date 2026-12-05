@@ -14,7 +14,8 @@ public final class UpdateProfileCommandFromResourceAssembler {
     private UpdateProfileCommandFromResourceAssembler() {
     }
 
-    public static UpdateProfileCommand toCommandFromResource(Long profileId, UpdateProfileResource resource) {
+    public static UpdateProfileCommand toCommandFromResource(Long profileId, UpdateProfileResource resource,
+                                                             Long requesterUserId) {
         PreferredLanguage language = null;
         if (resource.preferredLanguage() != null && !resource.preferredLanguage().isBlank()) {
             language = PreferredLanguage.valueOf(resource.preferredLanguage().trim().toUpperCase(Locale.ROOT));
@@ -27,6 +28,7 @@ public final class UpdateProfileCommandFromResourceAssembler {
                 resource.photoUrl(),
                 language,
                 resource.dni(),
-                resource.sector());
+                resource.sector(),
+                requesterUserId);
     }
 }

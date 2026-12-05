@@ -3,10 +3,12 @@ package com.dymbia.sumaqagro.platform.subscriptions.application.internal.command
 import com.dymbia.sumaqagro.platform.shared.application.result.ApplicationError;
 import com.dymbia.sumaqagro.platform.shared.application.result.Result;
 import com.dymbia.sumaqagro.platform.subscriptions.application.commandservices.SubscriptionCommandService.PaymentCheckout;
+import com.dymbia.sumaqagro.platform.subscriptions.application.internal.outboundservices.acl.ExternalIamService;
 import com.dymbia.sumaqagro.platform.subscriptions.application.internal.outboundservices.payments.PaymentGateway;
 import com.dymbia.sumaqagro.platform.subscriptions.application.internal.outboundservices.payments.PaymentGateway.ProviderPayment;
 import com.dymbia.sumaqagro.platform.subscriptions.application.internal.outboundservices.payments.PaymentGateway.ProviderPaymentStatus;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ConfirmPaymentCommand;
+import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.PaymentCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.ReconcileCheckoutCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.commands.StartPaymentCheckoutCommand;
 import com.dymbia.sumaqagro.platform.subscriptions.domain.model.aggregates.Subscription;
@@ -34,6 +36,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class SubscriptionCommandServiceImplTest {
@@ -46,11 +49,13 @@ class SubscriptionCommandServiceImplTest {
     private final SubscriptionRepository subscriptionRepository = mock(SubscriptionRepository.class);
     private final PaymentRepository paymentRepository = mock(PaymentRepository.class);
     private final PaymentGateway paymentGateway = mock(PaymentGateway.class);
+    private final ExternalIamService externalIamService = mock(ExternalIamService.class);
     private final SubscriptionCommandServiceImpl service = new SubscriptionCommandServiceImpl(
-            planRepository, subscriptionRepository, paymentRepository, paymentGateway);
+            planRepository, subscriptionRepository, paymentRepository, paymentGateway, externalIamService);
 
     @BeforeEach
     void seedPlanAndNoSubscription() {
+        when(externalIamService.hasRole(any(), any())).thenReturn(true);
         when(planRepository.findByCode(PlanCode.SEED)).thenReturn(Optional.of(
                 new Plan(PlanCode.SEED, SEED_MONTHLY, new BigDecimal("299.00"), 3, 0, 0)));
         when(subscriptionRepository.findByUserId(USER_ID)).thenReturn(Optional.empty());
@@ -217,5 +222,27 @@ class SubscriptionCommandServiceImplTest {
 
         assertEquals(PaymentStatus.PENDING, payment.status());
         verify(paymentRepository, never()).update(any());
+    }
+
+    @Test
+    void aPlanOfAnotherRoleCannotBeCheckedOut() {
+        when(externalIamService.hasRole(USER_ID, "ROLE_COOPERATIVE_DIRECTOR")).thenReturn(false);
+
+        var result = service.handle(new StartPaymentCheckoutCommand(USER_ID, PlanCode.COOPERATIVE_PRO, BillingCycle.MONTHLY));
+
+        assertEquals("ACCESS_DENIED", errorOf(result).code());
+        verifyNoInteractions(paymentGateway);
+        verify(paymentRepository, never()).insert(any());
+    }
+
+    @Test
+    void aPlanOfAnotherRoleCannotBePaidWithTheSimulator() {
+        when(externalIamService.hasRole(USER_ID, "ROLE_AGRONOMIST")).thenReturn(false);
+
+        var result = service.handle(new PaymentCommand(
+                USER_ID, PlanCode.TECHNICAL_ADVISOR, BillingCycle.MONTHLY, PaymentStatus.COMPLETED));
+
+        assertEquals("ACCESS_DENIED", errorOf(result).code());
+        verify(subscriptionRepository, never()).save(any());
     }
 }

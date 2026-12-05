@@ -64,6 +64,16 @@ public record ApplicationError(
     }
 
     /**
+     * Access denied error: the authenticated user may not act on the resource
+     */
+    public static ApplicationError accessDenied(String resource, String reason) {
+        return new ApplicationError(
+                "ACCESS_DENIED",
+                "Access denied to %s".formatted(resource),
+                reason);
+    }
+
+    /**
      * Unexpected error: something went wrong that shouldn't have
      */
     public static ApplicationError unexpected(String context, String reason) {

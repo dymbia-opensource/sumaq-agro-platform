@@ -1,7 +1,9 @@
 package com.dymbia.sumaqagro.platform.certification.application.internal.commandservices;
 
-import com.dymbia.sumaqagro.platform.certification.application.internal.outboundservices.acl.ExternalProfilesService;
 import com.dymbia.sumaqagro.platform.certification.application.commandservices.HarvestBatchCommandService;
+import com.dymbia.sumaqagro.platform.certification.application.internal.outboundservices.acl.ExternalFarmingService;
+import com.dymbia.sumaqagro.platform.certification.application.internal.outboundservices.acl.ExternalIamService;
+import com.dymbia.sumaqagro.platform.certification.application.internal.outboundservices.acl.ExternalProfilesService;
 import com.dymbia.sumaqagro.platform.certification.domain.model.aggregates.HarvestBatch;
 import com.dymbia.sumaqagro.platform.certification.domain.model.commands.CupCoffeeCommand;
 import com.dymbia.sumaqagro.platform.certification.domain.model.commands.ExtractRepresentativeSampleCommand;
@@ -21,6 +23,7 @@ import java.util.function.Consumer;
 
 /**
  * Changes harvest batches and checks the rules that need another context or the database.
+ * Only the director of the cooperative changes its batches.
  * Saving the batch publishes the weighed and graded domain events.
  *
  * @since 1.0
@@ -32,16 +35,30 @@ public class HarvestBatchCommandServiceImpl implements HarvestBatchCommandServic
 
     private final HarvestBatchRepository harvestBatchRepository;
     private final ExternalProfilesService externalProfilesService;
+    private final ExternalFarmingService externalFarmingService;
+    private final ExternalIamService externalIamService;
 
     public HarvestBatchCommandServiceImpl(HarvestBatchRepository harvestBatchRepository,
-                                          ExternalProfilesService externalProfilesService) {
+                                          ExternalProfilesService externalProfilesService,
+                                          ExternalFarmingService externalFarmingService,
+                                          ExternalIamService externalIamService) {
         this.harvestBatchRepository = harvestBatchRepository;
         this.externalProfilesService = externalProfilesService;
+        this.externalFarmingService = externalFarmingService;
+        this.externalIamService = externalIamService;
     }
 
     @Override
     @Transactional
     public Result<HarvestBatch, ApplicationError> handle(RegisterHarvestBatchCommand command) {
+        if (!directs(command.directorUserId(), command.cooperativeId())) {
+            return Result.failure(ApplicationError.accessDenied(
+                    "HarvestBatch", "Only the director of the cooperative registers its batches."));
+        }
+        if (!plotBelongsToMember(command.cooperativeId(), command.memberId(), command.plotId())) {
+            return Result.failure(ApplicationError.businessRuleViolation(
+                    "member-plot", "The plot must belong to an active member of this cooperative."));
+        }
         if (!externalProfilesService.memberBelongsToCooperative(command.cooperativeId(), command.memberId())) {
             return Result.failure(ApplicationError.businessRuleViolation(
                     "member-of-cooperative", "The member does not belong to the cooperative."));
@@ -66,13 +83,14 @@ public class HarvestBatchCommandServiceImpl implements HarvestBatchCommandServic
     @Override
     @Transactional
     public Result<HarvestBatch, ApplicationError> handle(WeighHarvestBatchCommand command) {
-        return update(command.harvestBatchId(), batch -> batch.weigh(command.grossWeightKg(), command.tareKg()));
+        return update(command.harvestBatchId(), command.directorUserId(),
+                batch -> batch.weigh(command.grossWeightKg(), command.tareKg()));
     }
 
     @Override
     @Transactional
     public Result<HarvestBatch, ApplicationError> handle(ExtractRepresentativeSampleCommand command) {
-        return update(command.harvestBatchId(),
+        return update(command.harvestBatchId(), command.directorUserId(),
                 batch -> batch.extractSample(command.sampleIdentifier(), command.sampleWeightKg()));
     }
 
@@ -80,18 +98,39 @@ public class HarvestBatchCommandServiceImpl implements HarvestBatchCommandServic
     @Transactional
     public Result<HarvestBatch, ApplicationError> handle(GradePotatoCalibersCommand command) {
         PotatoCaliberDistribution distribution = command.distribution();
-        return update(command.harvestBatchId(), batch -> batch.gradePotato(distribution));
+        return update(command.harvestBatchId(), command.directorUserId(), batch -> batch.gradePotato(distribution));
     }
 
     @Override
     @Transactional
     public Result<HarvestBatch, ApplicationError> handle(CupCoffeeCommand command) {
         CoffeeCuppingScores scores = command.scores();
-        return update(command.harvestBatchId(), batch -> batch.cupCoffee(scores, command.fermentDefect()));
+        return update(command.harvestBatchId(), command.directorUserId(),
+                batch -> batch.cupCoffee(scores, command.fermentDefect()));
     }
 
-    private Result<HarvestBatch, ApplicationError> update(Long harvestBatchId, Consumer<HarvestBatch> action) {
+    /**
+     * A director acts on the batches of the cooperative he manages.
+     */
+    private boolean directs(Long userId, Long cooperativeId) {
+        return externalIamService.isCooperativeDirector(userId)
+                && externalProfilesService.managesCooperative(userId, cooperativeId);
+    }
+
+    /**
+     * The plot of the batch belongs to the producer linked to the member.
+     */
+    private boolean plotBelongsToMember(Long cooperativeId, Long memberId, Long plotId) {
+        var ownerId = externalFarmingService.fetchOwnerUserIdByPlotId(plotId);
+        return ownerId.isPresent() && externalProfilesService.fetchUserIdOfActiveMember(cooperativeId, memberId)
+                .filter(ownerId.get()::equals).isPresent();
+    }
+
+    private Result<HarvestBatch, ApplicationError> update(Long harvestBatchId, Long directorUserId,
+                                                          Consumer<HarvestBatch> action) {
+        // A batch of another cooperative is answered as not found
         return harvestBatchRepository.findById(harvestBatchId)
+                .filter(batch -> directs(directorUserId, batch.getCooperativeId()))
                 .map(batch -> applyAndSave(batch, action))
                 .orElseGet(() -> Result.failure(ApplicationError.notFound("HarvestBatch", String.valueOf(harvestBatchId))));
     }

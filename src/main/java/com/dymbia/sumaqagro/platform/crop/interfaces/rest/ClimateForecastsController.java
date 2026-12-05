@@ -1,6 +1,7 @@
 package com.dymbia.sumaqagro.platform.crop.interfaces.rest;
 
 import com.dymbia.sumaqagro.platform.crop.application.commandservices.ClimateForecastCommandService;
+import com.dymbia.sumaqagro.platform.iam.interfaces.acl.IamContextFacade;
 import com.dymbia.sumaqagro.platform.crop.application.queryservices.ClimateForecastQueryService;
 import com.dymbia.sumaqagro.platform.crop.domain.model.aggregates.ClimateForecast;
 import com.dymbia.sumaqagro.platform.crop.domain.model.commands.ImportClimateForecastCommand;
@@ -19,7 +20,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -41,11 +41,14 @@ public class ClimateForecastsController {
 
     private final ClimateForecastQueryService queryService;
     private final ClimateForecastCommandService commandService;
+    private final IamContextFacade iamContextFacade;
 
     public ClimateForecastsController(ClimateForecastQueryService queryService,
-                                      ClimateForecastCommandService commandService) {
+                                      ClimateForecastCommandService commandService,
+                                      IamContextFacade iamContextFacade) {
         this.queryService = queryService;
         this.commandService = commandService;
+        this.iamContextFacade = iamContextFacade;
     }
 
     /**
@@ -56,6 +59,10 @@ public class ClimateForecastsController {
      */
     @GetMapping
     @Operation(summary = "Get climate forecasts by region")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Climate forecasts retrieved",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = ClimateForecastResource.class))))
+    })
     public ResponseEntity<List<ClimateForecastResource>> getClimateForecastsByRegion(@RequestParam("region") String region) {
         var query = new GetClimateForecastsByRegionQuery(region);
 
@@ -87,14 +94,8 @@ public class ClimateForecastsController {
             @ApiResponse(responseCode = "409", description = "The plot has no monitoring polygon")
     })
     public ResponseEntity<?> importClimateForecast(
-            @Valid @RequestBody ImportClimateForecastResource resource,
-            @AuthenticationPrincipal(expression =
-                    "#this instanceof T(org.springframework.security.core.userdetails.UserDetails) ? id : null")
-            Long authenticatedUserId) {
-        if (authenticatedUserId == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-        var command = new ImportClimateForecastCommand(resource.plotId(), authenticatedUserId);
+            @Valid @RequestBody ImportClimateForecastResource resource) {
+        var command = new ImportClimateForecastCommand(resource.plotId(), iamContextFacade.fetchAuthenticatedUserId());
         return ResponseEntityAssembler.toResponseEntityFromResult(commandService.handle(command),
                 (List<ClimateForecast> forecasts) -> forecasts.stream()
                         .map(ClimateForecastResourceFromEntityAssembler::toResourceFromEntity).toList(),

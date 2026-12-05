@@ -4,10 +4,15 @@ import com.dymbia.sumaqagro.platform.certification.application.internal.outbound
 import com.dymbia.sumaqagro.platform.certification.domain.model.aggregates.HarvestBatch;
 import com.dymbia.sumaqagro.platform.certification.domain.model.aggregates.QualityCertificate;
 import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetAllHarvestBatchesByCooperativeIdAndMemberIdsQuery;
+import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetAllHarvestBatchesByCooperativeIdAndUserIdQuery;
 import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetAllHarvestBatchesByCooperativeIdQuery;
+import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetHarvestBatchByIdAndUserIdQuery;
 import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetHarvestBatchByIdQuery;
 import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetQualityCertificateByHarvestBatchIdQuery;
+import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetQualityCertificateByIdAndUserIdQuery;
 import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetQualityCertificateByIdQuery;
+import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetQualityCertificateByNumberAndUserIdQuery;
+import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetQualityCertificateDocumentQuery;
 import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetQualityCertificateByNumberQuery;
 import com.dymbia.sumaqagro.platform.certification.domain.model.queries.GetQualityCertificateByPublicHashQuery;
 import com.dymbia.sumaqagro.platform.certification.domain.model.valueobjects.CertificateStatus;
@@ -84,6 +89,46 @@ public interface HarvestCertificationQueryService {
      * @since 1.1
      */
     Optional<QualityCertificate> handle(GetQualityCertificateByHarvestBatchIdQuery query);
+
+    /**
+     * Finds a harvest batch that the user may see.
+     *
+     * @param query batch and reader
+     * @return the batch, empty when it does not exist or the user may not see it
+     */
+    Optional<HarvestBatch> handle(GetHarvestBatchByIdAndUserIdQuery query);
+
+    /**
+     * Lists the harvest batches of a cooperative that the user may see.
+     *
+     * @param query cooperative and reader
+     * @return every batch for the director, the batches of his members for a producer, otherwise none
+     */
+    List<HarvestBatch> handle(GetAllHarvestBatchesByCooperativeIdAndUserIdQuery query);
+
+    /**
+     * Finds a quality certificate by number when the user may see its batch.
+     *
+     * @param query certificate number and reader
+     * @return the certificate, empty when it does not exist or the user may not see it
+     */
+    Optional<QualityCertificate> handle(GetQualityCertificateByNumberAndUserIdQuery query);
+
+    /**
+     * Finds a quality certificate by id when the user may see its batch.
+     *
+     * @param query certificate id and reader
+     * @return the certificate, empty when it does not exist or the user may not see it
+     */
+    Optional<QualityCertificate> handle(GetQualityCertificateByIdAndUserIdQuery query);
+
+    /**
+     * Renders the PDF document of a quality certificate with its verification QR code.
+     *
+     * @param query certificate id
+     * @return the PDF bytes, empty when the certificate or its batch does not exist
+     */
+    Optional<byte[]> handle(GetQualityCertificateDocumentQuery query);
 
     /**
      * Public traceability of one certificate. {@code authentic} is false when the hash does not match or the certificate was revoked.

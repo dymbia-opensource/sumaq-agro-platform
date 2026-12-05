@@ -1,8 +1,7 @@
 package com.dymbia.sumaqagro.platform.profiles.interfaces.rest;
 
-import com.dymbia.sumaqagro.platform.iam.infrastructure.authorization.sfs.model.UserDetailsImpl;
+import com.dymbia.sumaqagro.platform.iam.interfaces.acl.IamContextFacade;
 import com.dymbia.sumaqagro.platform.profiles.application.commandservices.ProfileCommandService;
-import com.dymbia.sumaqagro.platform.profiles.application.internal.outboundservices.acl.ExternalIamService;
 import com.dymbia.sumaqagro.platform.profiles.application.queryservices.ProfileQueryService;
 import com.dymbia.sumaqagro.platform.profiles.domain.model.aggregates.Profile;
 import com.dymbia.sumaqagro.platform.profiles.domain.model.queries.GetProfileByIdQuery;
@@ -26,7 +25,6 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -44,14 +42,14 @@ public class ProfilesController {
 
     private final ProfileCommandService profileCommandService;
     private final ProfileQueryService profileQueryService;
-    private final ExternalIamService externalIamService;
+    private final IamContextFacade iamContextFacade;
 
     public ProfilesController(ProfileCommandService profileCommandService,
                               ProfileQueryService profileQueryService,
-                              ExternalIamService externalIamService) {
+                              IamContextFacade iamContextFacade) {
         this.profileCommandService = profileCommandService;
         this.profileQueryService = profileQueryService;
-        this.externalIamService = externalIamService;
+        this.iamContextFacade = iamContextFacade;
     }
 
     @GetMapping("/{profileId}")
@@ -65,14 +63,13 @@ public class ProfilesController {
     public ResponseEntity<?> getProfileById(
             @PathVariable
             @Parameter(description = "Profile unique identifier", example = "1", required = true)
-            Long profileId,
-            @AuthenticationPrincipal UserDetailsImpl principal) {
+            Long profileId) {
         var profile = profileQueryService.handle(new GetProfileByIdQuery(profileId));
         if (profile.isEmpty()) {
             var error = ApplicationError.notFound("Profile", profileId.toString());
             return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(error);
         }
-        return ResponseEntity.ok(toResource(profile.get(), principal));
+        return ResponseEntity.ok(toResource(profile.get(), iamContextFacade.fetchAuthenticatedUserId()));
     }
 
     @GetMapping
@@ -87,14 +84,14 @@ public class ProfilesController {
     public ResponseEntity<List<ProfileResource>> getProfiles(
             @RequestParam(required = false)
             @Parameter(description = "IAM user id (optional filter)", example = "1")
-            Long userId,
-            @AuthenticationPrincipal UserDetailsImpl principal) {
+            Long userId) {
+        var authenticatedUserId = iamContextFacade.fetchAuthenticatedUserId();
         // The whole directory of users is never listed: only one profile, the caller's own by default
-        var requested = userId != null ? userId : (principal != null ? principal.getId() : null);
-        List<Profile> profiles = requested == null
+        var requested = userId != null ? userId : authenticatedUserId;
+        List<Profile> profiles = requested == null || requested <= 0
                 ? List.of()
                 : profileQueryService.handle(new GetProfileByUserIdQuery(requested)).map(List::of).orElse(List.of());
-        return ResponseEntity.ok(profiles.stream().map(profile -> toResource(profile, principal)).toList());
+        return ResponseEntity.ok(profiles.stream().map(profile -> toResource(profile, authenticatedUserId)).toList());
     }
 
     @PatchMapping("/{profileId}")
@@ -111,24 +108,20 @@ public class ProfilesController {
             @PathVariable
             @Parameter(description = "Profile unique identifier", example = "1", required = true)
             Long profileId,
-            @AuthenticationPrincipal UserDetailsImpl principal,
             @Valid @RequestBody UpdateProfileResource resource) {
-        if (principal == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        var current = profileQueryService.handle(new GetProfileByIdQuery(profileId));
-        if (current.isPresent() && !current.get().getUserId().equals(principal.getId())) {
-            // Each user edits only his own profile
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-        }
-        var command = UpdateProfileCommandFromResourceAssembler.toCommandFromResource(profileId, resource);
+        var authenticatedUserId = iamContextFacade.fetchAuthenticatedUserId();
+        var command = UpdateProfileCommandFromResourceAssembler.toCommandFromResource(
+                profileId, resource, authenticatedUserId);
         var result = profileCommandService.handle(command);
         return ResponseEntityAssembler.toResponseEntityFromResult(
-                result, profile -> toResource(profile, principal), HttpStatus.OK);
+                result, profile -> toResource(profile, authenticatedUserId), HttpStatus.OK);
     }
 
-    private ProfileResource toResource(Profile profile, UserDetailsImpl principal) {
-        var owner = principal != null && profile.getUserId().equals(principal.getId());
+    private ProfileResource toResource(Profile profile, Long authenticatedUserId) {
+        var owner = profile.getUserId().equals(authenticatedUserId);
         // The email is only read from IAM for the owner, the only one who sees it
-        var email = owner ? externalIamService.fetchEmailByUserId(profile.getUserId()).orElse(null) : null;
+        var email = owner ? iamContextFacade.fetchEmailByUserId(profile.getUserId()) : null;
+        if (email != null && email.isBlank()) email = null;
         return ProfileResourceFromEntityAssembler.toResourceFromEntity(profile, email, owner);
     }
 }

@@ -75,19 +75,24 @@ public class PasswordRecoveryCommandServiceImpl implements PasswordRecoveryComma
      */
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public void handle(RequestPasswordResetCommand command) {
+    public Result<Boolean, ApplicationError> handle(RequestPasswordResetCommand command) {
         var sender = senders.getIfAvailable();
         if (sender == null) {
-            return;
+            return Result.success(false);
         }
-
-        issueToken(command).ifPresent(token -> {
-            var link = UriComponentsBuilder.fromUri(frontendUrl)
-                    .queryParam("token", token)
-                    .build(true)
-                    .toUri();
-            sender.send(command.email(), link);
-        });
+        try {
+            var token = issueToken(command);
+            token.ifPresent(value -> {
+                var link = UriComponentsBuilder.fromUri(frontendUrl)
+                        .queryParam("token", value)
+                        .build(true)
+                        .toUri();
+                sender.send(command.email(), link);
+            });
+            return Result.success(token.isPresent());
+        } catch (RuntimeException e) {
+            return Result.failure(ApplicationError.unexpected("request-password-reset", e.getMessage()));
+        }
     }
 
     /**

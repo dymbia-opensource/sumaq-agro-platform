@@ -2,30 +2,38 @@ package com.dymbia.sumaqagro.platform.iam.application.internal.queryservices;
 
 import com.dymbia.sumaqagro.platform.iam.application.queryservices.UserQueryService;
 import com.dymbia.sumaqagro.platform.iam.domain.model.aggregates.User;
+import com.dymbia.sumaqagro.platform.iam.domain.model.queries.GetAllUsersQuery;
 import com.dymbia.sumaqagro.platform.iam.domain.model.queries.GetUserByEmailQuery;
 import com.dymbia.sumaqagro.platform.iam.domain.model.queries.GetUserByIdQuery;
 import com.dymbia.sumaqagro.platform.iam.domain.repositories.UserRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 
-/** Resolves user lookups through the IAM repository port. */
+/**
+ * Application service that resolves IAM user read queries.
+ */
 @Service
 public class UserQueryServiceImpl implements UserQueryService {
+    private final UserRepository userRepository;
 
-    private final UserRepository users;
+    public UserQueryServiceImpl(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
 
-    public UserQueryServiceImpl(UserRepository users) {
-        this.users = users;
+    @Override
+    public List<User> handle(GetAllUsersQuery query) {
+        return userRepository.findAll();
     }
 
     @Override
     public Optional<User> handle(GetUserByIdQuery query) {
-        return users.findById(query.userId());
+        return userRepository.findById(query.userId());
     }
 
     @Override
     public Optional<User> handle(GetUserByEmailQuery query) {
-        return users.findByEmail(query.email());
+        return userRepository.findByEmail(query.email());
     }
 }

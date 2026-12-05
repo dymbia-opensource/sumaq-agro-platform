@@ -22,7 +22,7 @@ class CooperativeTest {
     private Cooperative newCooperative() {
         return new Cooperative(new RegisterCooperativeCommand(
                 "20612345678", "Cooperativa Agraria Valle del Mantaro", "Junín", 3L,
-                null, null, null, null));
+                null, null, null, null, 3L));
     }
 
     @Test
@@ -39,7 +39,7 @@ class CooperativeTest {
 
         cooperative.updateInstitutionalData(new UpdateCooperativeCommand(
                 1L, "20612345678", "Cooperativa Agraria Valle del Mantaro", "Junín - Valle del Mantaro",
-                "Contacto@ValleDelMantaro.pe", "Cristian Santana", "Av. Ferrocarril 123, Huancayo", "+51 64 555 200"));
+                "Contacto@ValleDelMantaro.pe", "Cristian Santana", "Av. Ferrocarril 123, Huancayo", "+51 64 555 200", 3L));
 
         assertEquals("contacto@valledelmantaro.pe", cooperative.getInstitutionalEmail());
         assertEquals("+51 64 555 200", cooperative.getSwitchboardPhone());

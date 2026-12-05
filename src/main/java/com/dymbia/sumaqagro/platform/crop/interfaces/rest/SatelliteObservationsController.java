@@ -1,6 +1,7 @@
 package com.dymbia.sumaqagro.platform.crop.interfaces.rest;
 
 import com.dymbia.sumaqagro.platform.crop.application.commandservices.SatelliteObservationCommandService;
+import com.dymbia.sumaqagro.platform.iam.interfaces.acl.IamContextFacade;
 import com.dymbia.sumaqagro.platform.crop.application.queryservices.SatelliteObservationQueryService;
 import com.dymbia.sumaqagro.platform.crop.domain.model.queries.GetSatelliteObservationsByPlotIdQuery;
 import com.dymbia.sumaqagro.platform.crop.interfaces.rest.resources.ImportSatelliteObservationResource;
@@ -12,6 +13,10 @@ import com.dymbia.sumaqagro.platform.crop.interfaces.rest.transform.SatelliteObs
 import com.dymbia.sumaqagro.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -20,7 +25,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -46,13 +50,16 @@ public class SatelliteObservationsController {
 
     private final SatelliteObservationQueryService queryService;
     private final SatelliteObservationCommandService commandService;
+    private final IamContextFacade iamContextFacade;
 
     public SatelliteObservationsController(
             SatelliteObservationQueryService queryService,
-            SatelliteObservationCommandService commandService
+            SatelliteObservationCommandService commandService,
+            IamContextFacade iamContextFacade
     ) {
         this.queryService = queryService;
         this.commandService = commandService;
+        this.iamContextFacade = iamContextFacade;
     }
 
     /**
@@ -66,22 +73,23 @@ public class SatelliteObservationsController {
     @Operation(summary = "Import a satellite observation",
             description = "DATE_RANGE requires start and end. LATEST searches the configured archive and takes no dates.",
             security = @SecurityRequirement(name = "sumaqAgroBearer"))
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Observation imported",
+                    content = @Content(schema = @Schema(implementation = SatelliteObservationResource.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid request body, plot ID or dates"),
+            @ApiResponse(responseCode = "404", description = "Plot unavailable to the requester, or no usable captures found"),
+            @ApiResponse(responseCode = "409", description = "Monitoring polygon missing or changed during import")
+    })
     public ResponseEntity<?> importSatelliteObservation(
-            @Valid @RequestBody ImportSatelliteObservationResource resource,
-            @AuthenticationPrincipal(expression =
-                    "#this instanceof T(org.springframework.security.core.userdetails.UserDetails) ? id : null")
-            Long authenticatedUserId
+            @Valid @RequestBody ImportSatelliteObservationResource resource
     ) {
-        if (authenticatedUserId == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-
+        var authenticatedUserId = iamContextFacade.fetchAuthenticatedUserId();
         if (resource.mode() == ImportSatelliteObservationResource.SearchMode.LATEST) {
             if (resource.start() != null || resource.end() != null) {
                 throw new IllegalArgumentException("LATEST import does not accept start or end");
             }
             return importLatestSatelliteObservation(
-                    new RequestSatelliteObservationImportResource(resource.plotId()), authenticatedUserId);
+                    new RequestSatelliteObservationImportResource(resource.plotId()));
         }
         if (resource.start() == null || resource.end() == null) {
             throw new IllegalArgumentException("DATE_RANGE import requires start and end");
@@ -111,23 +119,19 @@ public class SatelliteObservationsController {
                     + "Prefers a capture containing both NDVI and NDWI, otherwise returns the latest partial capture. "
                     + "capturedAt is the original satellite capture time, including historical years.",
             security = @SecurityRequirement(name = "sumaqAgroBearer"))
-    @ApiResponse(responseCode = "200", description = "Search completed and observation persisted")
-    @ApiResponse(responseCode = "400", description = "Invalid request body or plot ID")
-    @ApiResponse(responseCode = "401", description = "Authentication required")
-    @ApiResponse(responseCode = "404", description = "Plot unavailable to the requester, or no usable captures found")
-    @ApiResponse(responseCode = "409", description = "Monitoring polygon missing or changed during import")
-    @ApiResponse(responseCode = "500", description = "Satellite provider or persistence failed")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Search completed and observation persisted"),
+            @ApiResponse(responseCode = "400", description = "Invalid request body or plot ID"),
+            @ApiResponse(responseCode = "401", description = "Authentication required"),
+            @ApiResponse(responseCode = "404", description = "Plot unavailable to the requester, or no usable captures found"),
+            @ApiResponse(responseCode = "409", description = "Monitoring polygon missing or changed during import"),
+            @ApiResponse(responseCode = "500", description = "Satellite provider or persistence failed")
+    })
     public ResponseEntity<?> importLatestSatelliteObservation(
-            @Valid @RequestBody RequestSatelliteObservationImportResource resource,
-            @AuthenticationPrincipal(expression =
-                    "#this instanceof T(org.springframework.security.core.userdetails.UserDetails) ? id : null")
-            Long authenticatedUserId
+            @Valid @RequestBody RequestSatelliteObservationImportResource resource
     ) {
-        if (authenticatedUserId == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
         var command = RequestSatelliteObservationImportCommandFromResourceAssembler
-                .toCommandFromResource(resource, authenticatedUserId);
+                .toCommandFromResource(resource, iamContextFacade.fetchAuthenticatedUserId());
         return ResponseEntityAssembler.toResponseEntityFromResult(
                 commandService.handle(command),
                 SatelliteObservationResourceFromEntityAssembler::toResourceFromEntity,
@@ -142,6 +146,10 @@ public class SatelliteObservationsController {
      */
     @GetMapping
     @Operation(summary = "Get satellite observations by plot ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Satellite observations retrieved",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = SatelliteObservationResource.class))))
+    })
     public ResponseEntity<List<SatelliteObservationResource>> getSatelliteObservationsByPlotId(
             @RequestParam("plotId") Long plotId
     ) {
